@@ -189,6 +189,7 @@
   <pre id="diagBox">…</pre>
   <div class="row"><button class="ghost" id="diagRefresh">تحديث التشخيص</button>
   <button class="ghost" id="micTestBtn">اختبار المايك ٣ ثواني</button></div>
+  <div class="row"><button class="ghost" id="wakeWordBtn"></button></div>
   <div class="row"><button class="ghost" data-close></button></div>
 </div></div>
 
@@ -11924,7 +11925,27 @@ let uiState = "idle";           // idle|listening|thinking|speaking|error
 let mode = "voice";             // voice|text
 let captionOn = store.get(LS.caption,"1")==="1";
 let listenMuted = store.get(LS.muted,"0")==="1"; // owner mute: assistant must not hear until unmuted
-const wakeOn = true; // wake word is always programmed in, never shown in the UI
+/* 1.16 (owner decision 2026-12-24): the floating logo's triple tap is the
+   main way in; the «hey BioNile» wake word is OPTIONAL and OFF by default
+   (⋮ menu switch), so the mic is not held all the time. */
+let wakeOn = (function(){
+  try{ if(window.AndroidWake && AndroidWake.isWakeEnabled) return !!AndroidWake.isWakeEnabled(); }catch(e){}
+  try{ return localStorage.getItem("bionile_wake_word")==="1"; }catch(e){ return false; }
+})();
+function setWakeWord(on){
+  wakeOn=!!on;
+  try{ localStorage.setItem("bionile_wake_word",wakeOn?"1":"0"); }catch(e){}
+  try{ if(window.AndroidWake && AndroidWake.setWakeEnabled) AndroidWake.setWakeEnabled(wakeOn); }catch(e){}
+  if(!wakeOn) stopWake(); else maybeStartWake();
+  renderWakeWord();
+  toast(wakeOn?(lang==="ar"?"النداء بالكلمة اشتغل: قول «بايونيل»":"Wake word on: say “BioNile”")
+              :(lang==="ar"?"النداء بالكلمة اتقفل، دوس على اللوجو العائم 3 مرات":"Wake word off — triple-tap the floating logo"));
+}
+function renderWakeWord(){
+  const b=document.getElementById("wakeWordBtn"); if(!b) return;
+  b.textContent = lang==="ar" ? ("🗣️ النداء بالكلمة: "+(wakeOn?"شغال":"مقفول"))
+                              : ("🗣️ Wake word: "+(wakeOn?"on":"off"));
+}
 let isAdmin = store.get(LS.admin,"0")==="1";
 let greetNextSession = true;   // greet on fresh open (empty caption) and after user switch only
 let autoResumeArmed = false;   // conversation was live; resume silently on return, no greeting
@@ -12140,6 +12161,8 @@ function captionStream(which,text){
 }
 function resetStream(){ liveUserP=null; liveBotP=null; }
 function toast(msg){
+  // 1.17: inside the floating logo the page UI is hidden: show it natively.
+  if(OVERLAY_MODE && window.AndroidBubble){ try{ AndroidBubble.toast(String(msg)); }catch(e){} return; }
   const el=$("toast"); el.textContent=msg; el.classList.remove("hidden");
   clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.add("hidden"),3400);
 }
@@ -12521,7 +12544,8 @@ function stopPlayback(){
 }
 function stopLive(announce=true,userInitiated=false){
   if(userInitiated) autoResumeArmed=false;
-  if(!live) return;
+  if(!live){ if(OVERLAY_MODE && window.AndroidBubble){ try{ AndroidBubble.ended(); }catch(e){} } return; }
+  if(OVERLAY_MODE && window.AndroidBubble){ setTimeout(()=>{ try{ AndroidBubble.ended(); }catch(e){} },0); }
   const L=live; live=null;
   try{L.ws.close();}catch(e){}
   try{L.proc&&L.proc.disconnect(); L.srcNode&&L.srcNode.disconnect();}catch(e){}
@@ -12570,12 +12594,27 @@ window.__overlayClosed=function(){ // user dragged the floating logo to ✕
   if(live) stopLive(false,true);
   if(demoRec){ try{demoRec.stop();}catch(e){} }
   setUiState("idle");
-  toast(lang==="ar"?"قفلت الجلسة، ولسه سامعك لو ناديت: hey BioNile":"Session closed — still listening for: hey BioNile");
+  toast(wakeOn?(lang==="ar"?"قفلت الجلسة، ولسه سامعك لو ناديت: hey BioNile":"Session closed — still listening for: hey BioNile")
+              :(lang==="ar"?"قفلت الجلسة. اللوجو العائم هيرجع لما تفتح التطبيق":"Session closed. The floating logo returns when you open the app"));
   diagLog("overlay","closed by user; wake listening kept (muted="+listenMuted+")");
   setTimeout(maybeStartWake,900);
 };
-window.__callInterrupt=function(){ // phone/VoIP call started: mic is the call's
-  if(live){ stopLive(false); toast(lang==="ar"?"وقفت المحادثة عشان المكالمة":"Conversation paused for your call"); }
+/* 1.17 (owner: «لما أنادي عليه يفتح الأيقونة العايمة، ما يفتحش البرنامج كله»):
+   the conversation runs INSIDE the floating logo over whatever app is open.
+   Native OverlayService calls these on the overlay page. */
+window.__overlayTalk=function(){
+  if(!OVERLAY_MODE || live) return;
+  if(!store.get(LS.key,"").trim()){ toast(lang==="ar"?"افتح بيونيل وحط مفتاح Gemini الأول":"Open BioNile and add the Gemini key first");
+    try{ AndroidBubble&&AndroidBubble.ended(); }catch(e){} return; }
+  mode="voice"; listenMuted=false; greetNextSession=false;
+  startLive();
+};
+window.__overlayStop=function(){ if(live) stopLive(false,true); else { try{ AndroidBubble&&AndroidBubble.ended(); }catch(e){} } };
+window.__callInterrupt=function(reason){ // phone call / another app took the mic: it's theirs
+  diagLog("micYield",reason||"call");
+  if(live){ stopLive(false);
+    if(reason==="other-app") toast(lang==="ar"?"سيبت المايك لتطبيق تاني. دوس على اللوجو 3 مرات لما تخلص":"Released the mic for another app. Triple-tap the logo when done");
+    else toast(lang==="ar"?"وقفت المحادثة عشان المكالمة":"Conversation paused for your call"); }
   if(demoRec){ try{demoRec.stop();}catch(e){} }
 };
 window.__wakeHeard=function(){ if(listenMuted) return; if(!live && !demoRec){
@@ -12686,6 +12725,7 @@ function renderAll(){
   $("sendBtn").textContent=t().send;
   $("menuTitle").textContent=t().menu;
   $("menuEmpty").textContent=t().menuEmpty;
+  renderWakeWord();
   document.querySelectorAll("[data-close]").forEach(b=>b.textContent=t().close);
   setUiState(uiState==="error"?"idle":uiState);
 }
@@ -12694,6 +12734,7 @@ function renderAll(){
 $("menuBtn").onclick=()=>{ openSheet("menuSheet"); renderDiag(); }; // diagnostics live here; no login inside
 $("diagRefresh").onclick=renderDiag;
 $("micTestBtn").onclick=micTest;
+$("wakeWordBtn").onclick=()=>setWakeWord(!wakeOn);
 $("langBtn").onclick=()=>{ lang=lang==="ar"?"en":"ar"; store.set(LS.lang,lang); stopWake(); renderAll(); maybeStartWake(); };
 $("tailHotspot").onclick=()=>{ if(!isAdmin) openPw(); else openSettings(); };
 $("pwOk").onclick=submitPw;
