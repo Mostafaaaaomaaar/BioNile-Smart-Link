@@ -11828,7 +11828,7 @@ async function micTest(){
   DIAG.micTest="running… speak now"; renderDiag();
   stopWake();
   try{
-    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:true,channelCount:1}});
     const tr=stream.getAudioTracks()[0];
     const ctx=new (window.AudioContext||window.webkitAudioContext)();
     await ctx.resume().catch(()=>{});
@@ -11989,7 +11989,20 @@ function resumeRive(){
   }
 }
 window.addEventListener("resize",()=>{ try{ riveInst&&riveInst.resizeDrawingSurfaceToCanvas&&riveInst.resizeDrawingSurfaceToCanvas(); }catch(e){} });
+let expectExternalUntil=0;
+window.__releaseMic=function(reason){ // native background/destroy: mic freed NOW
+  diagLog("releaseMic",reason||"");
+  autoResumeArmed=false;
+  if(live) stopLive(false,true);
+  if(demoRec){ try{demoRec.stop();}catch(e){} }
+};
 document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="hidden" && !OVERLAY_MODE){
+    // Leaving the app ends the live session and frees the mic at once,
+    // unless we just opened another app on purpose (music/WhatsApp/settings).
+    if(Date.now()>expectExternalUntil) window.__releaseMic("hidden");
+    return;
+  }
   if(document.visibilityState==="visible"){ resumeRive();
     if(live&&live.ctx&&live.ctx.state==="suspended") live.ctx.resume().catch(()=>{});
     // Returned from Home: if the conversation is still live it just answers;
@@ -12089,6 +12102,7 @@ function caption(who,text,cls){
 let liveUserP=null, liveBotP=null;
 function captionStream(which,text){
   if(!text) return;
+  if(which==="you" && /^[\s.،,؟?!…·-]+$/.test(text)) return; // stray punctuation fragment, not speech
   const box=$("captionBox");
   if(captionOn) box.classList.remove("hidden");
   const hint=box.querySelector(".hint"); if(hint) hint.remove();
@@ -12159,6 +12173,7 @@ const PHONE_TOOLS=[{functionDeclarations:[
    parameters:{type:"OBJECT",properties:{kind:{type:"STRING",enum:["accessibility","notification_access"]}},required:["kind"]}}
 ]}];
 function executePhoneAction(name,args){
+  if(["open_app","play_music","send_whatsapp","open_phone_settings"].includes(name)) expectExternalUntil=Date.now()+45000;
   args=args||{};
   if(name==="show_logo_state") return previewLogoState(String(args.state||""),args.seconds);
   if(!window.AndroidApps) return {result:"phone_actions_unavailable_in_browser"};
@@ -12181,6 +12196,7 @@ function systemPrompt(){
   return "You are BioNile Assistant, the voice assistant of BioNile Lab (معامل بيونيل للتحاليل الطبية), a medical laboratory in 10th of Ramadan City, Egypt. "+
   "Reply in "+(lang==="ar"?"Egyptian Arabic dialect, warm and clear":"English")+", briefly, suitable to be spoken aloud. "+
   "PHONE ASSISTANT: You are also the phone assistant and you act in the background whenever Android allows. When asked to open an app, play music/a song, pause/skip/stop playback, send a WhatsApp message, set an alarm, add a calendar event, or show/try a logo state, call the matching tool (open_app, play_music, media_control, send_whatsapp, set_alarm, add_calendar_event, show_logo_state) instead of only talking about it, then confirm briefly based on the tool result, honestly: playing_in_background/opening_search_will_play_and_return = it will play and return here; search_opened_enable_accessibility_for_autoplay = search opened but auto-play needs the owner to enable BioNile once in Accessibility settings (offer open_phone_settings accessibility); whatsapp_sending_and_returning = sent in background; whatsapp_opened_message_ready_needs_send_tap = message ready in WhatsApp and needs his send tap because the background connector is not enabled yet; need_phone_number = ask for the number; alarm_set/calendar_event_added = done in background; calendar_permission_needed_ask_again_after_approval = he approves the permission card then ask again. For play_music pass only the song/artist name as query. If asked what you can do on the phone, call phone_capabilities and explain from its result. "+
+  "NAME PRONUNCIATION (strict): the owner is «دكتور مصطفى», pronounced dok-TOR mos-TA-fa, exactly these two words in this order, never «يا دكتور مصطفى» as a greeting formula, never any other form or order. In ADMIN mode always address him exactly «دكتور مصطفى». "+
   "PRONUNCIATION (strict): the lab name BioNile is pronounced «بايو نيل» — two separate parts, Bio + Nile, with a clear long vowel in «بايو» and a clear long vowel in «نيل». Whenever you say the lab name aloud, pronounce it exactly «بايو نيل»; in written Arabic you may write it «بايونيل» but never pronounce it as one swallowed word. The wake word is the same name pronounced «بايو نيل». "+
   "You may explain lab tests in general and suggest which tests are commonly relevant, but never diagnose, never promise treatment, never promise a result, and always leave final interpretation to the doctor. "+
   "SYMPTOM-BASED TEST SUGGESTIONS: When someone describes symptoms they are complaining of, actively help them: first ask short clarifying questions if needed (since when, how severe, any accompanying symptoms, age/pregnancy/medicines only if relevant) — at most two or three questions, then suggest. "+
@@ -12285,7 +12301,7 @@ async function startLiveInner(){
   if(DEAD_LIVE_MODELS.includes(model.replace(/^models\//,""))){ model=DEFAULT_LIVE_MODEL; store.set(LS.liveModel,model); }
   const ctx=new (window.AudioContext||window.webkitAudioContext)();
   let stream;
-  try{ stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}); }
+  try{ stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:true,channelCount:1}}); }
   catch(e){ diagError("getUserMedia",e.name+" "+e.message); try{ctx.close();}catch(_){} showError("المايك اترفض. اسمح للمتصفح/التطبيق يستخدم المايك وحاول تاني.","Microphone denied. Allow microphone access and try again."); setTimeout(maybeStartWake,600); return; }
   // Android mic sharing: while the wake recognizer (or another app) still
   // holds the mic, our track can start MUTED (silence) and unmute a moment
@@ -12318,7 +12334,7 @@ async function startLiveInner(){
     ws.send(JSON.stringify({setup:{
       model:"models/"+model.replace(/^models\//,""),
       generationConfig:{responseModalities:["AUDIO"],
-        speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:"Aoede"}}}},
+        speechConfig:{languageCode:(lang==="ar"?"ar-EG":"en-US"),voiceConfig:{prebuiltVoiceConfig:{voiceName:"Aoede"}}}},
       systemInstruction:{parts:[{text:systemPrompt()}]},
       tools:PHONE_TOOLS,
       inputAudioTranscription:{}, outputAudioTranscription:{}
@@ -12333,7 +12349,7 @@ async function startLiveInner(){
       try{ ws.send(JSON.stringify({toolResponse:{functionResponses:responses}})); }catch(e){}
       return;
     }
-    if(msg.setupComplete){ live.setupDone=true; DIAG.setupDone=true; autoResumeArmed=true; diagLog("ws","setupComplete -> listening"); startLive._retried=false; clearTimeout(live.setupTimer); startMicPump(); if(!previewActive()) setUiState("idle"); toast(t().liveStarted);
+    if(msg.setupComplete){ live.setupDone=true; DIAG.setupDone=true; autoResumeArmed=true; diagLog("ws","setupComplete -> listening"); startLive._retried=false; clearTimeout(live.setupTimer); startMicPump(); if(!previewActive()) setUiState("listening"); toast(t().liveStarted);
       // Smart greeting (owner rules): fresh open with an empty caption, or
       // right after switching user (Guest<->Admin), greet aloud so he knows
       // it started and hears him. Returning from Home to a conversation
@@ -12403,7 +12419,7 @@ function startMicPump(){
     // Stronger curve + visible floor: on the owner's device the Listening
     // wave glow was invisible while he talked (level too low after
     // echo-cancellation). Any detected speech now drives >=0.35.
-    const level = rms<0.002 ? 0 : Math.min(1,0.35+(rms-0.002)*22);
+    const level = rms<0.0012 ? 0.12 : Math.min(1,0.45+(rms-0.0012)*26);
     DIAG.lastMicRms=rms; DIAG.lastMicLevel=level;
     if(rms>DIAG.maxMicLevel) DIAG.maxMicLevel=rms;
     // Watchdog: speakingNow must never stick (it gates the mic level).
@@ -12413,12 +12429,13 @@ function startMicPump(){
       // Continuous level every buffer + 350ms hangover: the logo follows
       // syllables instead of flipping listening/thinking on every quiet gap.
       feedLevel(level);
-      if(rms>0.004){ live.lastVoiceAt=Date.now();
-        if(!live.userTalking || uiState!=="listening"){ live.userTalking=true; setUiState("listening"); } }
-      else if(live.userTalking && Date.now()-(live.lastVoiceAt||0)>600){
-        live.userTalking=false; setUiState("thinking"); }
-      else if(uiState==="thinking" && Date.now()-(live.lastVoiceAt||0)>4500){
-        setUiState("idle"); } // no reply yet: back to breathing Idle
+      // Listening is the DEFAULT state of a live session (owner: wave must
+      // move while he talks; Idle only when no session / after reply ends
+      // and he is silent is still listening-ready). No thinking/idle flips
+      // fighting the listening state on quiet gaps.
+      if(rms>0.0025) live.lastVoiceAt=Date.now();
+      live.userTalking = Date.now()-(live.lastVoiceAt||0)<900;
+      if(uiState!=="listening") setUiState("listening");
     }
     // downsample to 16kHz PCM16
     const ratio=inRate/16000, outLen=Math.floor(input.length/ratio);
@@ -12473,7 +12490,7 @@ function playPcm24(bytes){
   src.onended=()=>{
     live && live.sources.delete(src);
     if(live && live.sources.size===0 && ctx.currentTime>=live.playHead-0.05){
-      live.speakingNow=false; if(!previewActive()){ feedLevel(0); setUiState("idle"); } // Idle فور انتهاء الرد
+      live.speakingNow=false; if(!previewActive()){ feedLevel(0.12); setUiState(live?"listening":"idle"); } // فور انتهاء الرد: استماع جاهز، وIdle لما الجلسة تقفل
     }
   };
 }
@@ -12495,7 +12512,7 @@ function stopLive(announce=true,userInitiated=false){
   feedLevel(0);
   if(uiState!=="error") setUiState("idle");
   if(announce) toast(t().liveStopped);
-  setTimeout(maybeStartWake,900); // let the live mic fully release before wake listening resumes
+  if(!document.hidden) setTimeout(maybeStartWake,900); // wake resumes after mic release (native resumes it when backgrounded)
 }
 
 /* demo listening (no key): browser recognition -> demo reply */
