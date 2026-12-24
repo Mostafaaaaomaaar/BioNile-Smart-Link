@@ -12122,6 +12122,11 @@ function bytesFromB64(b64){
   return out;
 }
 async function startLive(){
+  if(live || startLive._starting) return; // double tap / wake+tap must not race two sessions
+  startLive._starting=true;
+  try{ return await startLiveInner(); } finally { startLive._starting=false; }
+}
+async function startLiveInner(){
   const key=store.get(LS.key,"").trim();
   if(!key){ // demo: browser speech -> demo reply, states still move
     return startDemoListen();
@@ -12134,11 +12139,30 @@ async function startLive(){
   const ctx=new (window.AudioContext||window.webkitAudioContext)();
   let stream;
   try{ stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}); }
-  catch(e){ try{ctx.close();}catch(_){} showError("المايك اترفض. اسمح للمتصفح/التطبيق يستخدم المايك وحاول تاني.","Microphone denied. Allow microphone access and try again."); return; }
+  catch(e){ try{ctx.close();}catch(_){} showError("المايك اترفض. اسمح للمتصفح/التطبيق يستخدم المايك وحاول تاني.","Microphone denied. Allow microphone access and try again."); setTimeout(maybeStartWake,600); return; }
+  // Android mic sharing: if another call/app holds the mic, our track is
+  // delivered MUTED (silence) instead of failing — that looks exactly like
+  // «ما بيسمعنيش». Detect it and say so instead of listening to nothing.
+  const micTrack=stream.getAudioTracks()[0];
+  if(micTrack && micTrack.muted){
+    await new Promise(r=>setTimeout(r,700));
+    if(micTrack.muted){
+      try{stream.getTracks().forEach(tr=>tr.stop()); ctx.close();}catch(e){}
+      showError("المايك مشغول بمكالمة أو تطبيق تاني دلوقتي. اقفل المكالمة/التطبيق وحاول تاني.","The mic is busy with a call or another app right now. End it and try again.");
+      setTimeout(maybeStartWake,600); return;
+    }
+  }
+  if(micTrack) micTrack.onmute=()=>{
+    // A call/VoIP took the mic mid-conversation: release cleanly.
+    if(live && live.setupDone && Date.now()-(live.startedAt||0)>2500){
+      stopLive(false);
+      toast(lang==="ar"?"وقفت المحادثة عشان المايك راح لمكالمة/تطبيق تاني":"Conversation paused: mic taken by a call/app");
+    }
+  };
   try{ await ctx.resume(); }catch(e){}
   if(ctx.state!=="running"){ /* WebView may need a beat; keep going, pump checks state */ }
   const ws=new WebSocket("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key="+encodeURIComponent(key));
-  live={ws,ctx,stream,playHead:0,sources:new Set(),userTalking:false,gotAudio:false,setupDone:false,analyser:null};
+  live={ws,ctx,stream,playHead:0,sources:new Set(),userTalking:false,gotAudio:false,setupDone:false,analyser:null,startedAt:Date.now()};
   $("modeVoice").classList.add("live");
   setUiState("thinking");
   ws.onopen=()=>{
