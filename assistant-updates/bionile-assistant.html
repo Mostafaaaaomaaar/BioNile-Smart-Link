@@ -11891,11 +11891,31 @@ function initRive(){
       artboard:"BioNileAssistant",
       stateMachines:"AssistantStates",
       autoplay:true, autoBind:true,
-      onLoad:()=>{ riveReady=true; riveSet("state",STATE_NUM[uiState]??0); riveSet("audioLevel",0); },
+      layout:(rive.Layout&&rive.Fit)?new rive.Layout({fit:rive.Fit.Contain,alignment:rive.Alignment.Center}):undefined,
+      onLoad:()=>{ riveReady=true; resumeRive(); },
       onLoadError:()=>{ riveReady=false; }
     });
   }catch(e){ riveReady=false; }
 }
+/* Re-apply state+level and make sure the render loop is actually running.
+   On device the logo could sit frozen (WebView rAF paused in the overlay
+   window / after backgrounding), so state updates never showed. Called on
+   load, on visibility return, and by the native overlay on every show. */
+function resumeRive(){
+  if(!riveInst) return;
+  try{ if(riveInst.resizeDrawingSurfaceToCanvas) riveInst.resizeDrawingSurfaceToCanvas(); }catch(e){}
+  try{ if(riveInst.play) riveInst.play(); }catch(e){}
+  if(riveReady){
+    if(uiState==="error") riveSet("isError",true);
+    else { riveSet("isError",false); riveSet("state",STATE_NUM[uiState]??0); }
+    riveSet("audioLevel",lvSm);
+  }
+}
+window.addEventListener("resize",()=>{ try{ riveInst&&riveInst.resizeDrawingSurfaceToCanvas&&riveInst.resizeDrawingSurfaceToCanvas(); }catch(e){} });
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible"){ resumeRive();
+    if(live&&live.ctx&&live.ctx.state==="suspended") live.ctx.resume().catch(()=>{}); }
+});
 /* audioLevel envelope: attack 60ms / release 180ms (host duty per REPORT.md) */
 let lvSm=0, lvLast=performance.now(), lvTarget=0, lvTimer=null;
 function feedLevel(raw){
@@ -11917,6 +11937,7 @@ function feedLevel(raw){
 }
 function setUiState(s){
   uiState=s;
+  try{ if(riveInst&&riveInst.play&&riveInst.isPlaying===false) riveInst.play(); }catch(e){}
   if(!OVERLAY_MODE && window.AndroidOverlay){ try{ AndroidOverlay.state(s); }catch(e){} }
   if(s==="error"){
     riveSet("isError",true);
@@ -12176,6 +12197,7 @@ async function startLive(){
 function startMicPump(){
   if(!live) return;
   const {ctx,stream,ws}=live;
+  if(ctx.state==="suspended") ctx.resume().catch(()=>{});
   const src=ctx.createMediaStreamSource(stream);
   const proc=ctx.createScriptProcessor(4096,1,1);
   const inRate=ctx.sampleRate;
@@ -12207,6 +12229,7 @@ function startMicPump(){
 function playPcm24(bytes){
   if(!live) return;
   const {ctx}=live;
+  if(ctx.state==="suspended") ctx.resume().catch(()=>{}); // reply must be audible, not caption-only
   if(!live.analyser){
     live.analyser=ctx.createAnalyser(); live.analyser.fftSize=512;
     live.analyser.connect(ctx.destination);
@@ -12281,6 +12304,10 @@ function isWakePhrase(txt){
   const n=(txt||"").toLowerCase().replace(/[\s\u0640\u064B-\u0652.,!?؟،'"-]/g,"");
   return WAKE_PHRASES.some(ph=>n.includes(ph));
 }
+window.__callInterrupt=function(){ // phone/VoIP call started: mic is the call's
+  if(live){ stopLive(false); toast(lang==="ar"?"وقفت المحادثة عشان المكالمة":"Conversation paused for your call"); }
+  if(demoRec){ try{demoRec.stop();}catch(e){} }
+};
 window.__wakeHeard=function(){ if(!live && !demoRec){
   if(mode!=="voice"){ mode="voice"; renderAll(); }
   toast(t().wakeHeard); startLive(); } };
@@ -12460,7 +12487,7 @@ renderAll();
 maybeStartWake();
 /* test hooks (harmless, used by headless verification) */
 window.__app={setUiState,get state(){return uiState},get riveReady(){return riveReady},
-  get isAdmin(){return isAdmin},caption,captionStream,feedLevel,handleText,startLive,stopLive,
+  get isAdmin(){return isAdmin},caption,captionStream,feedLevel,handleText,startLive,stopLive,resumeRive,
   get liveOn(){return !!live}};
 </script>
 </body>
