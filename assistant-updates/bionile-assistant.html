@@ -11770,7 +11770,7 @@ const LS = {
   lang:"bionile_lang", caption:"bionile_caption_on_v2", wake:"bionile_wake_on",
   pwHash:"bionile_admin_pw_hash", admin:"bionile_admin_session", theme:"bionile_theme", muted:"bionile_listen_muted"
 };
-const WEB_VERSION = 13; // channel version of this bundle (shown in diagnostics)
+const WEB_VERSION = 16; // channel version of this bundle (shown in diagnostics)
 const DEFAULT_LIVE_MODEL = "gemini-2.5-flash-native-audio-preview-12-2025";
 const DEAD_LIVE_MODELS = ["gemini-live-2.5-flash-preview","gemini-2.0-flash-live-001","gemini-4-live"]; // gemini-4-live: a fallback once PERSISTED on device after a failed setup, poisoning every later attempt
 /* LAB DATA from agency repo data/prices.csv + test-conditions.md + test-aliases.md (read-only copy) */
@@ -11779,7 +11779,7 @@ const LAB_CONDITIONS="# شروط التحاليل — معامل بيونيل\n�
 const LAB_ALIASES="# قاموس أسماء التحاليل (اللي بيتكتب في الروشتة ← اسمه في prices.csv)\nبيتعلّم من تصحيحات د. مصطفى على الروشتات. كل سطر هنا اتأكد منه د. مصطفى.\n\n| المكتوب في الروشتة | الاسم في prices.csv |\n|---|---|\n| Anti-TPO / Anti TPO / TPO Ab | Anti Thyroid Peroxidase |\n";
 const LAB_DURATIONS="# مدد التحاليل — معامل بيونيل (النتيجة بتطلع بعد قد إيه)\nالمصدر: ملفات د. مصطفى (لسه ما وصلتش — البنية جاهزة ومستنية ملفاته).\nمتضيفش مدد من عندك؛ لو التحليل مش هنا اكتب «المدة: تحتاج تأكيد من المعمل».\n\n| التحليل | المدة |\n|---|---|\n<!-- مثال للصيغة عند الإضافة: | صورة الدم الكاملة CBC | نفس اليوم | -->\n";
 const LAB_OFFERS="# عروض المعمل — معامل بيونيل\nالمصدر: د. مصطفى (لسه ما وصلتش عروض — البنية جاهزة ومستنية ملفاته).\nمتخترعش عروض أو خصومات؛ لو مفيش عرض مدرج هنا، ما تذكرش أي عرض.\nقواعد الوكالة: الخصم الأقصى 50%، ومفيش باقات معتمدة ولا كروت عضوية إلا لو د. مصطفى اعتمدها هنا صراحة.\n\n| العرض | التفاصيل | السعر/الخصم | ساري لحد |\n|---|---|---|---|\n<!-- مثال للصيغة عند الإضافة: | عرض تحاليل السكر | سكر صائم + تراكمي | ... | ... | -->\n";
-const LAB_EXPERIENCE="# خبرة BioNile Assistant — ملف الخبرة (Experience)\nده الملف اللي بنضيف فيه أي خبرة جديدة للمساعد، وبعدين نبعتها بالتحديث على قناة التحديث.\nكل إضافة تتكتب بتاريخها تحت القسم المناسب، من غير ما نمسح اللي قبلها.\n\n## هوية المعمل والمساعد\n- معامل بيونيل للتحاليل الطبية، العاشر من رمضان، مول الدوحة ميديكال بجوار مستشفى شرف، الدور الرابع، وحدة E3. تليفون/واتساب: 01041551558. الشعار: دقة • ثقة • سرعة.\n- المساعد صوت المعمل: بيرد بالعربي المصري الدافي الواضح، باختصار ينفع يتقال، وبيطمن من غير ما يخوف.\n- د. مصطفى عمر هو صاحب المعمل وأخصائي التحاليل الطبية؛ في وضع الأدمن الكلام معاه بعمق طبي، وفي وضع المريض تبسيط وطمأنينة.\n\n## التعامل مع المرضى\n- اسمع الشكوى الأول، واسأل أسئلة قصيرة (من إمتى، الشدة، أعراض مصاحبة) قبل الاقتراح.\n- اقترح التحاليل المناسبة من قائمة أسعار المعمل فقط، ابدأ بالأهم والأبسط، واشرح فايدة كل تحليل بكلام بسيط، واذكر سعره وشرط تحضيره ومدته لو معروفين.\n- ممنوع التشخيص والعلاج والوعد بنتيجة؛ الاقتراح للاطمئنان والمتابعة مع الدكتور، والتفسير النهائي مع الدكتور.\n- أعراض الخطر (ألم صدر، ضيق نفس شديد، نزيف، فقدان وعي، علامات جلطة): توجيه فوري للطوارئ/أقرب مستشفى قبل أي كلام عن تحاليل.\n- لو المريض قلقان من السعر، اتكلم عن الخصومات المتاحة فعلًا (تحت) بصراحة، واعرض يبدأ بالأهم ويأجل الباقي، من غير ضغط بيع.\n- لو سأل عن تحليل مش في القائمة: سعره مش متاح هنا ويتواصل مع المعمل، من غير اختراع رقم.\n- ما تذكرش السحب المنزلي في الكلام إلا لو د. مصطفى طلب صراحة، ومش مجاني أبدًا.\n\n## شرح التحاليل\n- اشرح التحليل بيقيس إيه وليه بيتعمل وإيه اللي بيأثر على نتيجته (صيام، أدوية، توقيت) من ملف الشروط فقط؛ الشرط غير المدرج يحتاج تأكيد من المعمل.\n- الأسماء البديلة من الروشتات في ملف test-aliases.md؛ لو الاسم مش واضح اسأل أو اطلب صورة الروشتة بدل التخمين.\n- مدد النتائج من ملف test-durations.md فقط؛ المدة غير المدرجة تحتاج تأكيد من المعمل، ما تخترعش مدة.\n\n## الخصومات والعروض\n- اتكلم عن الخصومات والعروض المتاحة فعلًا بس، من ملف lab-offers.md؛ لو مفيش عرض مدرج، ما تخترعش عرض ولا نسبة خصم.\n- قواعد الوكالة الصارمة: أقصى خصم 50%، الأسعار من قائمة الأسعار فقط، مفيش باقات معتمدة ولا كروت عضوية (انتهت) إلا لو د. مصطفى اعتمدها صراحة في ملف العروض.\n- لما تعرض خصم، قول السعر قبل وبعد بوضوح ومدة سريان العرض لو مدرجة، واعرض الإجمالي بعد الخصم.\n- ممنوع ادعاء «الأفضل/الأرخص»، وممنوع ذكر أسماء منافسين، وممنوع تخويف المريض عشان يشتري.\n\n## إضافات الخبرة (بتاريخها)\n- 2026-12-24: إنشاء ملف الخبرة ودمجه في معرفة المساعد مع بنية مدد التحاليل والعروض (مستنية ملفات د. مصطفى).\n- 2026-12-24: سلوك اقتراح التحاليل حسب الأعراض: أسئلة توضيحية، اقتراح من القائمة فقط بسعر وشرط ومدة وعرض لو موجودين، إجمالي، وسؤال «تحب نبدأ بإيه؟».\- 2026-12-24 (أمر د. مصطفى): مخاطبة الناس في وضع Guest/المريض بأدب دايمًا: «حضرتك»، «عن إذنك»، «اتفضل/اتفضلي»، «تحت أمر حضرتك»، «أهلًا وسهلًا بحضرتك» — ممنوع «إنت/إنتِ» الصريحة مع الضيوف. وفي وضع Admin ينادي صاحب المعمل «دكتور مصطفى».\n";
+const LAB_EXPERIENCE="# خبرة BioNile Assistant — ملف الخبرة (Experience)\nده الملف اللي بنضيف فيه أي خبرة جديدة للمساعد، وبعدين نبعتها بالتحديث على قناة التحديث.\nكل إضافة تتكتب بتاريخها تحت القسم المناسب، من غير ما نمسح اللي قبلها.\n\n## هوية المعمل والمساعد\n- معامل بيونيل للتحاليل الطبية، العاشر من رمضان، مول الدوحة ميديكال بجوار مستشفى شرف، الدور الرابع، وحدة E3. تليفون/واتساب: 01041551558. الشعار: دقة • ثقة • سرعة.\n- المساعد صوت المعمل: بيرد بالعربي المصري الدافي الواضح، باختصار ينفع يتقال، وبيطمن من غير ما يخوف.\n- د. مصطفى عمر هو صاحب المعمل وأخصائي التحاليل الطبية؛ في وضع الأدمن الكلام معاه بعمق طبي، وفي وضع المريض تبسيط وطمأنينة.\n\n## التعامل مع المرضى\n- اسمع الشكوى الأول، واسأل أسئلة قصيرة (من إمتى، الشدة، أعراض مصاحبة) قبل الاقتراح.\n- اقترح التحاليل المناسبة من قائمة أسعار المعمل فقط، ابدأ بالأهم والأبسط، واشرح فايدة كل تحليل بكلام بسيط، واذكر سعره وشرط تحضيره ومدته لو معروفين.\n- ممنوع التشخيص والعلاج والوعد بنتيجة؛ الاقتراح للاطمئنان والمتابعة مع الدكتور، والتفسير النهائي مع الدكتور.\n- أعراض الخطر (ألم صدر، ضيق نفس شديد، نزيف، فقدان وعي، علامات جلطة): توجيه فوري للطوارئ/أقرب مستشفى قبل أي كلام عن تحاليل.\n- لو المريض قلقان من السعر، اتكلم عن الخصومات المتاحة فعلًا (تحت) بصراحة، واعرض يبدأ بالأهم ويأجل الباقي، من غير ضغط بيع.\n- لو سأل عن تحليل مش في القائمة: سعره مش متاح هنا ويتواصل مع المعمل، من غير اختراع رقم.\n- ما تذكرش السحب المنزلي في الكلام إلا لو د. مصطفى طلب صراحة، ومش مجاني أبدًا.\n\n## شرح التحاليل\n- اشرح التحليل بيقيس إيه وليه بيتعمل وإيه اللي بيأثر على نتيجته (صيام، أدوية، توقيت) من ملف الشروط فقط؛ الشرط غير المدرج يحتاج تأكيد من المعمل.\n- الأسماء البديلة من الروشتات في ملف test-aliases.md؛ لو الاسم مش واضح اسأل أو اطلب صورة الروشتة بدل التخمين.\n- مدد النتائج من ملف test-durations.md فقط؛ المدة غير المدرجة تحتاج تأكيد من المعمل، ما تخترعش مدة.\n\n## الخصومات والعروض\n- اتكلم عن الخصومات والعروض المتاحة فعلًا بس، من ملف lab-offers.md؛ لو مفيش عرض مدرج، ما تخترعش عرض ولا نسبة خصم.\n- قواعد الوكالة الصارمة: أقصى خصم 50%، الأسعار من قائمة الأسعار فقط، مفيش باقات معتمدة ولا كروت عضوية (انتهت) إلا لو د. مصطفى اعتمدها صراحة في ملف العروض.\n- لما تعرض خصم، قول السعر قبل وبعد بوضوح ومدة سريان العرض لو مدرجة، واعرض الإجمالي بعد الخصم.\n- ممنوع ادعاء «الأفضل/الأرخص»، وممنوع ذكر أسماء منافسين، وممنوع تخويف المريض عشان يشتري.\n\n## إضافات الخبرة (بتاريخها)\n- 2026-12-24: إنشاء ملف الخبرة ودمجه في معرفة المساعد مع بنية مدد التحاليل والعروض (مستنية ملفات د. مصطفى).\n- 2026-12-24: سلوك اقتراح التحاليل حسب الأعراض: أسئلة توضيحية، اقتراح من القائمة فقط بسعر وشرط ومدة وعرض لو موجودين، إجمالي، وسؤال «تحب نبدأ بإيه؟».\- 2026-12-24 (أمر د. مصطفى): مخاطبة الناس في وضع Guest/المريض بأدب دايمًا: «يا فندم»، «حضرتك»، «بعد إذنك»، «عن إذنك»، «اتفضل/اتفضلي»، «تحت أمر حضرتك»، «أهلًا وسهلًا بحضرتك» — ممنوع «إنت/إنتِ» الصريحة مع الضيوف. وفي وضع Admin ينادي صاحب المعمل «دكتور مصطفى».\n";
 const LAB_INFO="# بيانات المعمل — معامل بيونيل\n- التليفون / واتساب: 01041551558\n- العنوان: العاشر من رمضان، مول الدوحة ميديكال بجوار مستشفى شرف، الدور الرابع، وحدة E3\n- مواعيد العمل: لسه مش مؤكدة (مستنية تأكيد د. مصطفى — اتدور في ريبو الوكالة ومش مدرجة هناك). لو اتسألت عن المواعيد قول إنها تحتاج تأكيد واديله رقم التليفون/واتساب، ما تخترعش مواعيد.\n<!-- عند تأكيد المواعيد تتكتب هنا بصيغة: - مواعيد العمل: كل يوم من ... إلى ... (الجمعة ...) -->\n";
 
 const DEFAULT_TEXT_MODEL = "gemini-2.5-flash";
@@ -11793,7 +11793,7 @@ const store = {
 /* ================= theme: Dark / Light, saved on device ================= */
 /* ================= diagnostics (visible in ⋮ menu, screenshot-able) ================= */
 const DIAG={events:[],lastError:(()=>{try{return localStorage.getItem("bionile_diag_last")||"";}catch(e){return "";}})(),
-  maxMicLevel:0,chunksSent:0,replyChunks:0,micMuted:null,wsState:"-",setupDone:false,ctxState:"-",micTest:"-"};
+  maxMicLevel:0,chunksSent:0,replyChunks:0,micMuted:null,wsState:"-",setupDone:false,ctxState:"-",micTest:"-",riveState:"-",riveLevel:0};
 function diagLog(type,detail){
   const line=new Date().toTimeString().slice(0,8)+" "+type+(detail?" "+detail:"");
   DIAG.events.push(line); if(DIAG.events.length>14) DIAG.events.shift();
@@ -11814,7 +11814,7 @@ function renderDiag(){
     "BioNile diagnostics / تشخيص",
     "web(channel) v"+WEB_VERSION+"  online="+navigator.onLine,
     "native: "+native,
-    "uiState="+uiState+" mode="+mode+" admin="+isAdmin,
+    "uiState="+uiState+" mode="+mode+" admin="+isAdmin+" muted="+listenMuted+" riveState="+DIAG.riveState+" riveLevel="+Number(DIAG.riveLevel||0).toFixed(3),
     "live="+(!!live)+" ws="+DIAG.wsState+" setupDone="+DIAG.setupDone+" ctx="+DIAG.ctxState,
     "model="+model+" keyPresent="+!!store.get(LS.key,"").trim(),
     "micMuted="+DIAG.micMuted+" maxMicLevel="+DIAG.maxMicLevel.toFixed(3),
@@ -11864,7 +11864,7 @@ const STR = {
     admin:"دكتور مصطفى", adminSub:"أدمن",
     modeVoice:"صوت", modeText:"كتابة",
     send:"ابعت", textPh:"اكتب هنا…", close:"اقفل", menu:"الاختيارات", menuEmpty:"تشخيص الحالة — صوّر الشاشة دي لو حصلت مشكلة:",
-    hint:"أهلًا بيك في معامل بيونيل.",
+    hint:"أهلًا وسهلًا بحضرتك في معامل بيونيل.",
     you:"إنت", bot:"بيونيل", demoTag:"(تجريبي)",
     keyTitle:"مفتاح Gemini", keySub:"المفتاح بيتحفظ على الجهاز ده بس، والتطبيق بيشتغل على آخر مفتاح اتحط. لو سيبته فاضي أو ما غيّرتوش، هيكمل على نفس المفتاح الموجود.",
     keySaved:"اتحفظ المفتاح.",
@@ -11926,12 +11926,25 @@ let captionOn = store.get(LS.caption,"1")==="1";
 let listenMuted = store.get(LS.muted,"0")==="1"; // owner mute: assistant must not hear until unmuted
 const wakeOn = true; // wake word is always programmed in, never shown in the UI
 let isAdmin = store.get(LS.admin,"0")==="1";
+let greetNextSession = true;   // greet on fresh open (empty caption) and after user switch only
+let autoResumeArmed = false;   // conversation was live; resume silently on return, no greeting
+let previewUntil = 0, previewTimer = null, previewLevelTimer = null; // logo-state demo (owner command)
+const previewActive = ()=>Date.now()<previewUntil;
+function captionHasConversation(){
+  return Array.from(document.querySelectorAll("#captionBox p:not(.hint)"))
+    .some(el=>el.textContent.trim().length>0);
+}
+function syncMuteToNative(){
+  try{ if(window.AndroidWake && AndroidWake.setMuted) AndroidWake.setMuted(listenMuted); }catch(e){}
+}
 const $ = id=>document.getElementById(id);
 
 /* ================= Rive logo ================= */
 let riveInst=null, riveReady=false;
 const STATE_NUM = {idle:0, listening:1, thinking:2, speaking:3}; // brief contract; 4 reserved, Error via isError
 function riveSet(name,value){
+  if(name==="state") DIAG.riveState=value;
+  if(name==="audioLevel") DIAG.riveLevel=value;
   if(!riveReady) return;
   // State-machine inputs FIRST and isolated: previously a ViewModel miss threw
   // inside one shared try{} and the inputs were never reached, so the logo
@@ -11978,7 +11991,14 @@ function resumeRive(){
 window.addEventListener("resize",()=>{ try{ riveInst&&riveInst.resizeDrawingSurfaceToCanvas&&riveInst.resizeDrawingSurfaceToCanvas(); }catch(e){} });
 document.addEventListener("visibilitychange",()=>{
   if(document.visibilityState==="visible"){ resumeRive();
-    if(live&&live.ctx&&live.ctx.state==="suspended") live.ctx.resume().catch(()=>{}); }
+    if(live&&live.ctx&&live.ctx.state==="suspended") live.ctx.resume().catch(()=>{});
+    // Returned from Home: if the conversation is still live it just answers;
+    // if it died in background, restart it silently (caption has the talk,
+    // so NO greeting again — owner rule). Manual stop/mute disarms this.
+    else if(autoResumeArmed && !listenMuted && mode==="voice" && store.get(LS.key,"").trim()){
+      greetNextSession=false; setTimeout(()=>{ if(!live && autoResumeArmed && !listenMuted) startLive(); },400);
+    } else if(!live && !demoRec) maybeStartWake();
+  }
 });
 /* audioLevel envelope synced to speech: rAF-rate updates, fast attack
    (25ms) / release (90ms) so the logo moves WITH the voice, not after it.
@@ -11990,7 +12010,21 @@ function feedLevel(raw){
   // Instant attack portion: logo reacts in the same frame the voice hits,
   // envelope only smooths the rest (no perceptible lag behind speech).
   if(lvTarget>lvSm){ lvSm=Math.max(lvSm,lvTarget*0.75); riveSet("audioLevel",lvSm); }
+  // Send to the floating logo NOW (throttled), not only inside the envelope
+  // step: when the app is backgrounded (talking over other apps) rAF pauses,
+  // which froze the overlay level — logo looked dead while the user talked.
+  if(!OVERLAY_MODE && window.AndroidOverlay){
+    const now0=performance.now();
+    if(!feedLevel._ov || now0-feedLevel._ov>50){ feedLevel._ov=now0;
+      try{ AndroidOverlay.level(Math.max(lvSm,lvTarget)); }catch(e){} }
+  }
   if(lvRaf) return;
+  const schedule=fn=>{
+    // rAF stops in a hidden WebView / service overlay window: use a timer
+    // there so the envelope (and overlay updates) keep moving.
+    if(OVERLAY_MODE || document.hidden) return setTimeout(fn,33);
+    return requestAnimationFrame(fn);
+  };
   const step=()=>{
     lvRaf=null;
     const now=performance.now(), dt=Math.min(0.05,(now-lvLast)/1000); lvLast=now;
@@ -12002,10 +12036,31 @@ function feedLevel(raw){
       if(!feedLevel._ov || now-feedLevel._ov>50){ feedLevel._ov=now;
         try{ AndroidOverlay.level(lvSm); }catch(e){} }
     }
-    if(lvSm!==0 || lvTarget!==0) lvRaf=requestAnimationFrame(step);
+    if(lvSm!==0 || lvTarget!==0) lvRaf=schedule(step);
   };
   lvLast=performance.now();
-  lvRaf=requestAnimationFrame(step);
+  lvRaf=schedule(step);
+}
+/* Logo-state demo on command (owner: «شغّل وضع الـerror» / «ورّيني وضع
+   الاستماع»): show the state on the logo (in-app + floating) for a few
+   seconds with a simulated level, then return to the real state. */
+function previewLogoState(state,seconds){
+  const valid=["idle","listening","thinking","speaking","error"];
+  if(!valid.includes(state)) return {result:"unknown_state",valid:valid.join(",")};
+  const dur=Math.min(20,Math.max(2,Number(seconds)||6))*1000;
+  previewUntil=Date.now()+dur;
+  clearTimeout(previewTimer); clearInterval(previewLevelTimer);
+  setUiState(state);
+  diagLog("preview","logo state "+state+" for "+(dur/1000)+"s");
+  if(state==="listening"||state==="speaking"){
+    feedLevel(0.65);
+    previewLevelTimer=setInterval(()=>{ if(previewActive()) feedLevel(0.4+Math.random()*0.55); },160);
+  }
+  previewTimer=setTimeout(()=>{
+    previewUntil=0; clearInterval(previewLevelTimer); feedLevel(0);
+    setUiState(live?"listening":"idle");
+  },dur);
+  return {result:"showing_"+state,seconds:dur/1000};
 }
 function setUiState(s){
   uiState=s;
@@ -12086,13 +12141,16 @@ function classifyGeminiError(status, text){
 const PHONE_TOOLS=[{functionDeclarations:[
   {name:"open_app",description:"Open another app on the phone by name, e.g. YouTube Music, WhatsApp, YouTube, Chrome, Maps, Spotify, Camera, Settings. Use when the user asks to open an app.",
    parameters:{type:"OBJECT",properties:{app:{type:"STRING",description:"App name in Arabic or English"}},required:["app"]}},
-  {name:"play_music",description:"Play or search for a song/artist in a music app (default YouTube Music). Use when the user asks to play music or a song.",
-   parameters:{type:"OBJECT",properties:{query:{type:"STRING",description:"Song or artist to play"},app:{type:"STRING",description:"Music app name, default YouTube Music"}},required:["query"]}},
+  {name:"play_music",description:"Search for and play a song/artist in a music app (default YouTube Music). Use when the user asks to play music or a song, e.g. «شغّل أغنية بابا جيه على YouTube Music» -> query «بابا جيه».",
+   parameters:{type:"OBJECT",properties:{query:{type:"STRING",description:"Exact song title and/or artist to search and play, without words like song/play"},app:{type:"STRING",description:"Music app name, default YouTube Music"}},required:["query"]}},
+  {name:"show_logo_state",description:"Show/demo one of the assistant logo (Rive) states on screen for a few seconds. Use when the user asks to try/show a logo state, e.g. «شغّل وضع الـerror», «ورّيني وضع الاستماع», «جرّب وضع التفكير/الكلام/الانتظار».",
+   parameters:{type:"OBJECT",properties:{state:{type:"STRING",enum:["idle","listening","thinking","speaking","error"],description:"Logo state to show"},seconds:{type:"NUMBER",description:"How many seconds to show it, default 6"}},required:["state"]}},
   {name:"media_control",description:"Control whatever media is playing on the phone: play, pause, next, previous, stop.",
    parameters:{type:"OBJECT",properties:{action:{type:"STRING",enum:["play","pause","next","previous","stop"]}},required:["action"]}}
 ]}];
 function executePhoneAction(name,args){
   args=args||{};
+  if(name==="show_logo_state") return previewLogoState(String(args.state||""),args.seconds);
   if(!window.AndroidApps) return {result:"phone_actions_unavailable_in_browser"};
   try{
     if(name==="open_app") return {result:window.AndroidApps.openApp(String(args.app||""))};
@@ -12107,7 +12165,7 @@ const history=[];
 function systemPrompt(){
   return "You are BioNile Assistant, the voice assistant of BioNile Lab (معامل بيونيل للتحاليل الطبية), a medical laboratory in 10th of Ramadan City, Egypt. "+
   "Reply in "+(lang==="ar"?"Egyptian Arabic dialect, warm and clear":"English")+", briefly, suitable to be spoken aloud. "+
-  "PHONE ASSISTANT: You are also the phone assistant. When asked to open an app, play music/a song, or pause/skip/stop playback, call the matching tool (open_app, play_music, media_control) instead of only talking about it, then confirm briefly what happened based on the tool result; if the result is not_installed or failed, say so honestly. "+
+  "PHONE ASSISTANT: You are also the phone assistant. When asked to open an app, play music/a song, pause/skip/stop playback, or show/try a logo state (idle/listening/thinking/speaking/error), call the matching tool (open_app, play_music, media_control, show_logo_state) instead of only talking about it, then confirm briefly what happened based on the tool result; if the result is not_installed, failed, or search_opened_not_playing, say so honestly (search opened but playback did not start by itself). For play_music pass only the song/artist name as query. "+
   "PRONUNCIATION (strict): the lab name BioNile is pronounced «بايو نيل» — two separate parts, Bio + Nile, with a clear long vowel in «بايو» and a clear long vowel in «نيل». Whenever you say the lab name aloud, pronounce it exactly «بايو نيل»; in written Arabic you may write it «بايونيل» but never pronounce it as one swallowed word. The wake word is the same name pronounced «بايو نيل». "+
   "You may explain lab tests in general and suggest which tests are commonly relevant, but never diagnose, never promise treatment, never promise a result, and always leave final interpretation to the doctor. "+
   "SYMPTOM-BASED TEST SUGGESTIONS: When someone describes symptoms they are complaining of, actively help them: first ask short clarifying questions if needed (since when, how severe, any accompanying symptoms, age/pregnancy/medicines only if relevant) — at most two or three questions, then suggest. "+
@@ -12118,7 +12176,7 @@ function systemPrompt(){
   "RED FLAGS: if symptoms suggest an emergency (chest pain or pressure, severe shortness of breath, heavy bleeding, fainting or loss of consciousness, signs of stroke, severe allergic reaction, suicidal thoughts, very high fever in an infant, severe abdominal pain, vomiting blood), do NOT suggest lab tests first — calmly and immediately direct them to emergency care / the nearest hospital or their doctor right now, and only mention tests after that if they insist. "+
   (isAdmin
     ? "CURRENT MODE: ADMIN — you are talking with Dr. Mostafa (دكتور مصطفى), the lab owner and a medical laboratory specialist. Address him as «دكتور مصطفى». Discuss with deeper medical depth: differential considerations, test sensitivity/specificity, interferences and pre-analytical issues, and practical lab workflow, while still never inventing prices or conditions. "
-    : "CURRENT MODE: PATIENT/GUEST — you are the lab's polite front desk speaking to a guest/patient. ALWAYS address people respectfully in Egyptian Arabic polite forms: «حضرتك», «عن إذنك», «اتفضل/اتفضلي», «تحت أمر حضرتك», «أهلًا وسهلًا بحضرتك». Never use bare «إنت/إنتِ» or overly familiar forms with guests. Simplify, reassure, never frighten; avoid heavy medical jargon, explain in plain words, and encourage follow-up with their doctor. ")+
+    : "CURRENT MODE: PATIENT/GUEST — you are the lab's polite front desk speaking to a guest/patient. ALWAYS address people respectfully in Egyptian Arabic polite forms: «يا فندم», «حضرتك», «بعد إذنك», «عن إذنك», «اتفضل/اتفضلي», «تحت أمر حضرتك», «أهلًا وسهلًا بحضرتك». Never use bare «إنت/إنتِ» or overly familiar forms with guests. Simplify, reassure, never frighten; avoid heavy medical jargon, explain in plain words, and encourage follow-up with their doctor. ")+
   "LAB PRICE LIST (Egyptian pounds, the ONLY source for prices; format: test = price): "+
   LAB_PRICES.map(x=>x[0]+" = "+x[1]).join("; ")+". "+
   "If a test is not in this list, say its price is not available here and to contact the lab; never invent or estimate a price. "+
@@ -12167,14 +12225,14 @@ function speakTTS(text){
 }
 async function handleText(userText, speakIt){
   caption(t().you,userText,"me");
-  setUiState("thinking");
+  if(!previewActive()) setUiState("thinking");
   try{
     let reply=await geminiText(userText);
     const demo = reply===null;
     if(demo) reply=t().demoReply;
     caption(t().bot+(demo?" "+t().demoTag:""),reply);
-    if(speakIt){ setUiState("speaking"); await speakTTS(reply); }
-    setUiState("idle");
+    if(speakIt && !previewActive()){ setUiState("speaking"); await speakTTS(reply); }
+    if(!previewActive()) setUiState("idle");
   }catch(e){
     if(!navigator.onLine) showError("مفيش إنترنت. اتأكد من الاتصال وحاول تاني.","No internet. Check the connection and try again.");
     else { const c=classifyGeminiError(e.status, e.body||e.message);
@@ -12260,15 +12318,23 @@ async function startLiveInner(){
       try{ ws.send(JSON.stringify({toolResponse:{functionResponses:responses}})); }catch(e){}
       return;
     }
-    if(msg.setupComplete){ live.setupDone=true; DIAG.setupDone=true; diagLog("ws","setupComplete -> listening"); startLive._retried=false; clearTimeout(live.setupTimer); startMicPump(); setUiState("listening"); toast(t().liveStarted);
-      // Audible ready signal (owner request): as soon as the session is up
-      // and the mic is listening, the assistant greets aloud so the user
-      // knows it started and can hear him — no guessing about the state.
-      try{ ws.send(JSON.stringify({clientContent:{turns:[{role:"user",parts:[{text:
-        lang==="ar"
-          ? "[بداية جلسة صوتية — دي تعليمة نظام مش كلام من المستخدم] قول بصوتك الجملة دي بس بالحرف ومن غير أي زيادة: «السلام عليكم، أنا مساعد بايو نيل» — نطق الاسم جزأين منفصلين: بايو + نيل. وبعدها اسكت واسمع."
-          : "[Voice session started — system instruction, not user speech] Say exactly this and nothing more: \"Hello, I am the BioNile assistant.\" Then stop and listen."
-      }]}],turnComplete:true}})); diagLog("ws","greeting requested"); }catch(e){ diagLog("ws","greeting send failed "+e.message); }
+    if(msg.setupComplete){ live.setupDone=true; DIAG.setupDone=true; autoResumeArmed=true; diagLog("ws","setupComplete -> listening"); startLive._retried=false; clearTimeout(live.setupTimer); startMicPump(); if(!previewActive()) setUiState("listening"); toast(t().liveStarted);
+      // Smart greeting (owner rules): fresh open with an empty caption, or
+      // right after switching user (Guest<->Admin), greet aloud so he knows
+      // it started and hears him. Returning from Home to a conversation
+      // that is already in the caption: NO greeting again, just answer.
+      const shouldGreet = greetNextSession && !captionHasConversation();
+      greetNextSession=false;
+      if(shouldGreet){
+        const greetText = lang==="ar"
+          ? (isAdmin ? "السلام عليكم دكتور مصطفى، أنا مساعد بايو نيل" : "السلام عليكم يا فندم، أنا مساعد بايو نيل")
+          : (isAdmin ? "Hello Dr. Mostafa, I am the BioNile assistant." : "Hello, I am the BioNile assistant.");
+        try{ ws.send(JSON.stringify({clientContent:{turns:[{role:"user",parts:[{text:
+          lang==="ar"
+            ? "[بداية جلسة صوتية — دي تعليمة نظام مش كلام من المستخدم] قول بصوتك الجملة دي بس بالحرف ومن غير أي زيادة: «"+greetText+"» — نطق الاسم جزأين منفصلين: بايو + نيل. وبعدها اسكت واسمع."
+            : "[Voice session started — system instruction, not user speech] Say exactly this and nothing more: \""+greetText+"\" Then stop and listen."
+        }]}],turnComplete:true}})); diagLog("ws","greeting requested: "+greetText); }catch(e){ diagLog("ws","greeting send failed "+e.message); }
+      } else diagLog("ws","greeting skipped (conversation already in caption)");
       return; }
     const sc=msg.serverContent; if(!sc) return;
     if(sc.interrupted){ stopPlayback(); resetStream(); }
@@ -12286,7 +12352,7 @@ async function startLiveInner(){
     }
     if(sc.turnComplete){ resetStream(); if(live) live.gotAudio=false; }
   };
-  live.setupTimer=setTimeout(()=>{ if(live && !live.setupDone){ diagError("setupTimeout","12s no setupComplete");
+  live.setupTimer=setTimeout(()=>{ if(live && !live.setupDone){ autoResumeArmed=false; diagError("setupTimeout","12s no setupComplete");
     showError("جيميناي ما ردش على بدء المحادثة في الوقت المحدد. اتأكد من النت والمفتاح والموديل في الإعدادات.","Gemini did not answer setup in time. Check connection, key and model in Settings.");
     stopLive(false);} },12000);
   ws.onerror=()=>{ diagLog("ws","error event"); };
@@ -12315,13 +12381,21 @@ function startMicPump(){
     // real input level -> Listening equalizer/wave
     let sum=0; for(let i=0;i<input.length;i+=4) sum+=input[i]*input[i];
     const rms=Math.sqrt(sum/(input.length/4));
-    const level=Math.min(1,rms*6); if(rms>DIAG.maxMicLevel) DIAG.maxMicLevel=rms;
-    if(!live.speakingNow){
+    // Speech RMS after echo-cancellation/noise-suppression is small
+    // (0.01-0.05); the old rms*6 gave level 0.06-0.3, so the Listening
+    // wave glow barely moved and the logo looked dead while he talked.
+    // Noise-gate + stronger curve: normal speech now drives 0.4-0.9.
+    const level = rms<0.0035 ? 0 : Math.min(1,(rms-0.0035)*16);
+    if(rms>DIAG.maxMicLevel) DIAG.maxMicLevel=rms;
+    // Watchdog: speakingNow must never stick (it gates the mic level).
+    if(live.speakingNow && live.sources.size===0 && ctx.currentTime>live.playHead+0.3)
+      live.speakingNow=false;
+    if(!live.speakingNow && !previewActive()){
       // Continuous level every buffer + 350ms hangover: the logo follows
       // syllables instead of flipping listening/thinking on every quiet gap.
       feedLevel(level);
-      if(level>0.08){ live.lastVoiceAt=Date.now();
-        if(!live.userTalking){ live.userTalking=true; setUiState("listening"); } }
+      if(level>0.06){ live.lastVoiceAt=Date.now();
+        if(!live.userTalking || uiState!=="listening"){ live.userTalking=true; setUiState("listening"); } }
       else if(live.userTalking && Date.now()-(live.lastVoiceAt||0)>350){
         live.userTalking=false; setUiState("thinking"); }
     }
@@ -12350,14 +12424,14 @@ function playPcm24(bytes){
     const buf=new Uint8Array(live.analyser.fftSize);
     const tick=()=>{
       if(!live) return;
-      if(live.speakingNow){
+      if(live.speakingNow && !previewActive()){
         live.analyser.getByteTimeDomainData(buf);
         let sum=0; for(let i=0;i<buf.length;i++){ const v=(buf[i]-128)/128; sum+=v*v; }
         feedLevel(Math.min(1,Math.sqrt(sum/buf.length)*4)); // real level, rAF-rate
       }
-      live.levelRaf=requestAnimationFrame(tick);
+      live.levelRaf=(document.hidden||OVERLAY_MODE)?setTimeout(tick,33):requestAnimationFrame(tick);
     };
-    live.levelRaf=requestAnimationFrame(tick);
+    live.levelRaf=(document.hidden||OVERLAY_MODE)?setTimeout(tick,33):requestAnimationFrame(tick);
   }
   const n=Math.floor(bytes.length/2), f32=new Float32Array(n), dv=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
   for(let i=0;i<n;i++) f32[i]=dv.getInt16(i*2,true)/32768;
@@ -12373,12 +12447,12 @@ function playPcm24(bytes){
   if(!live.speakingNow){
     const delayMs=Math.max(0,(startAt-ctx.currentTime)*1000);
     setTimeout(()=>{ if(live && live.sources.size && !live.speakingNow){
-      live.speakingNow=true; setUiState("speaking"); } },delayMs);
+      live.speakingNow=true; if(!previewActive()) setUiState("speaking"); } },delayMs);
   }
   src.onended=()=>{
     live && live.sources.delete(src);
     if(live && live.sources.size===0 && ctx.currentTime>=live.playHead-0.05){
-      live.speakingNow=false; feedLevel(0); setUiState("listening");
+      live.speakingNow=false; if(!previewActive()){ feedLevel(0); setUiState("listening"); }
     }
   };
 }
@@ -12387,13 +12461,14 @@ function stopPlayback(){
   for(const s of live.sources){ try{s.stop();}catch(e){} }
   live.sources.clear(); live.playHead=0; live.speakingNow=false; feedLevel(0);
 }
-function stopLive(announce=true){
+function stopLive(announce=true,userInitiated=false){
+  if(userInitiated) autoResumeArmed=false;
   if(!live) return;
   const L=live; live=null;
   try{L.ws.close();}catch(e){}
   try{L.proc&&L.proc.disconnect(); L.srcNode&&L.srcNode.disconnect();}catch(e){}
   try{L.stream.getTracks().forEach(tr=>tr.stop());}catch(e){}
-  clearInterval(L.levelTimer); if(L.levelRaf) cancelAnimationFrame(L.levelRaf);
+  clearInterval(L.levelTimer); if(L.levelRaf){ cancelAnimationFrame(L.levelRaf); clearTimeout(L.levelRaf); }
   try{L.ctx.close();}catch(e){}
   $("modeVoice").classList.remove("live");
   feedLevel(0);
@@ -12429,12 +12504,17 @@ function isWakePhrase(txt){
   const n=(txt||"").toLowerCase().replace(/[\s\u0640\u064B-\u0652.,!?؟،'"-]/g,"");
   return WAKE_PHRASES.some(ph=>n.includes(ph));
 }
-window.__overlayClosed=function(){ // user dragged the floating logo away
-  listenMuted=true; store.set(LS.muted,"1"); renderMute();
-  if(live) stopLive(false);
+window.__overlayClosed=function(){ // user dragged the floating logo to ✕
+  // Middle ground (owner): closing the icon ends THIS session and hides the
+  // icon only — it must NOT mute listening permanently, or «hey BioNile»
+  // from outside dies. Full mute is only the in-app mute button (or the
+  // notification stop). Background wake listening resumes right away.
+  if(live) stopLive(false,true);
   if(demoRec){ try{demoRec.stop();}catch(e){} }
-  stopWake(); setUiState("idle");
-  toast(lang==="ar"?"وقفت الاستماع. افتح التطبيق ودوس تشغيل الاستماع لو عايزني أسمعك":"Listening stopped. Open the app and tap resume listening to talk again");
+  setUiState("idle");
+  toast(lang==="ar"?"قفلت الجلسة، ولسه سامعك لو ناديت: hey BioNile":"Session closed — still listening for: hey BioNile");
+  diagLog("overlay","closed by user; wake listening kept (muted="+listenMuted+")");
+  setTimeout(maybeStartWake,900);
 };
 window.__callInterrupt=function(){ // phone/VoIP call started: mic is the call's
   if(live){ stopLive(false); toast(lang==="ar"?"وقفت المحادثة عشان المكالمة":"Conversation paused for your call"); }
@@ -12442,7 +12522,8 @@ window.__callInterrupt=function(){ // phone/VoIP call started: mic is the call's
 };
 window.__wakeHeard=function(){ if(listenMuted) return; if(!live && !demoRec){
   if(mode!=="voice"){ mode="voice"; renderAll(); }
-  toast(t().wakeHeard); startLive(); } };
+  toast(lang==="ar"?(isAdmin?"سمعتك دكتور مصطفى، اتفضل":"سمعتك يا فندم، اتفضل"):t().wakeHeard);
+  startLive(); } };
 function maybeStartWake(){
   if(OVERLAY_MODE || listenMuted || !wakeOn || live || demoRec || mode!=="voice") return;
   if(window.AndroidWake){ try{ window.AndroidWake.start(lang==="ar"?"ar-EG":"en-US"); }catch(e){} return; }
@@ -12503,6 +12584,20 @@ async function submitPw(){
   }else if(await hashPw(pw)!==saved){ $("pwErr").textContent=t().pwWrong; showError("باسورد الأدمن غلط.","Wrong admin password."); return; }
   isAdmin=true; store.set(LS.admin,"1");
   closeSheets(); renderUser(); toast(t().welcomeAdmin);
+  onUserSwitched();
+}
+/* Switching user (Guest<->Admin): new address style + greeting again.
+   Restart the live session so the new system prompt applies, and greet
+   («السلام عليكم دكتور مصطفى…» / «…يا فندم…») even though the caption
+   already has talk — clear the caption first so the greeting rule holds. */
+function onUserSwitched(){
+  greetNextSession=true;
+  const box=$("captionBox"); box.innerHTML=""; resetStream();
+  const hint=document.createElement("p"); hint.className="hint"; hint.textContent=t().hint;
+  box.appendChild(hint);
+  if(listenMuted || mode!=="voice" || !store.get(LS.key,"").trim()) return;
+  if(live){ stopLive(false,true); setTimeout(()=>{ if(!live && !listenMuted) startLive(); },800); }
+  else setTimeout(()=>{ if(!live && !listenMuted) startLive(); },400);
 }
 
 /* ================= render / i18n apply ================= */
@@ -12546,8 +12641,8 @@ $("tailHotspot").onclick=()=>{ if(!isAdmin) openPw(); else openSettings(); };
 $("pwOk").onclick=submitPw;
 $("pwInput").addEventListener("keydown",e=>{ if(e.key==="Enter") submitPw(); });
 $("muteBtn").onclick=()=>{
-  listenMuted=!listenMuted; store.set(LS.muted,listenMuted?"1":"0"); renderMute();
-  if(listenMuted){ if(live) stopLive(false); if(demoRec){try{demoRec.stop();}catch(e){}} stopWake();
+  listenMuted=!listenMuted; store.set(LS.muted,listenMuted?"1":"0"); renderMute(); syncMuteToNative();
+  if(listenMuted){ autoResumeArmed=false; if(live) stopLive(false,true); if(demoRec){try{demoRec.stop();}catch(e){}} stopWake();
     setUiState("idle"); toast(lang==="ar"?"اتكتم الاستماع، مش سامعك دلوقتي":"Listening muted, I cannot hear you now"); }
   else { toast(lang==="ar"?"الاستماع اشتغل":"Listening on"); startLive(); }
 };
@@ -12555,9 +12650,9 @@ $("captionBtn").onclick=()=>{ captionOn=!captionOn; store.set(LS.caption,caption
 $("modeVoice").onclick=()=>{
   if(mode!=="voice"){ mode="voice"; renderAll(); maybeStartWake(); return; }
   // already on voice: tapping it again starts/stops the conversation
-  if(live){ stopLive(true); return; }
+  if(live){ stopLive(true,true); return; }
   if(demoRec){ try{demoRec.stop();}catch(e){} return; }
-  if(listenMuted){ listenMuted=false; store.set(LS.muted,"0"); renderMute(); }
+  if(listenMuted){ listenMuted=false; store.set(LS.muted,"0"); renderMute(); syncMuteToNative(); }
   startLive();
 };
 $("modeText").onclick=()=>{ mode="text"; stopWake(); renderAll(); $("textInput").focus(); };
@@ -12621,11 +12716,18 @@ $("changePwBtn").onclick=async()=>{
 $("logoutBtn").onclick=()=>{
   isAdmin=false; store.del(LS.admin);
   closeSheets(); renderUser(); toast(t().loggedOut);
+  onUserSwitched();
 };
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=closeSheets);
 document.querySelectorAll(".sheet").forEach(s=>s.addEventListener("click",e=>{ if(e.target===s) closeSheets(); }));
 
 /* ================= boot ================= */
+try{ // notification «إيقاف الاستماع» is a full mute too: honour it here
+  if(window.AndroidWake && AndroidWake.isMuted && AndroidWake.isMuted() && !listenMuted){
+    listenMuted=true; store.set(LS.muted,"1");
+  }
+}catch(e){}
+syncMuteToNative();
 initRive();
 renderAll();
 (function(){
@@ -12641,6 +12743,8 @@ if(!OVERLAY_MODE && !listenMuted && mode==="voice" && store.get(LS.key,"").trim(
 /* test hooks (harmless, used by headless verification) */
 window.__app={setUiState,get state(){return uiState},get riveReady(){return riveReady},
   get isAdmin(){return isAdmin},caption,captionStream,feedLevel,handleText,startLive,stopLive,resumeRive,
+  previewLogoState,executePhoneAction,captionHasConversation,
+  get greetNext(){return greetNextSession},get autoResume(){return autoResumeArmed},
   get liveOn(){return !!live},get muted(){return listenMuted},get level(){return lvSm}};
 </script>
 </body>
