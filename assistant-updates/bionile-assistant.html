@@ -108,6 +108,8 @@
   #sendBtn{background:var(--teal); color:#fff; border:0; border-radius:14px; padding:0 20px; font-size:16px; cursor:pointer; min-height:48px}
   footer{padding:8px 14px calc(10px + env(safe-area-inset-bottom)); display:flex; justify-content:space-between; align-items:center; direction:ltr}
   footer .note{color:var(--muted); font-size:12px; direction:rtl}
+  #diagBox{direction:ltr; text-align:left; font:12px/1.55 monospace; white-space:pre-wrap; word-break:break-word;
+    background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px; max-height:46vh; overflow:auto}
   /* ---------- menu (empty for now) + modals ---------- */
   .sheet{
     position:fixed; inset:0; background:rgba(4,10,18,.72); display:flex;
@@ -182,6 +184,9 @@
 <div id="menuSheet" class="sheet hidden"><div class="box">
   <h2 id="menuTitle"></h2>
   <p class="sub" id="menuEmpty"></p>
+  <pre id="diagBox">…</pre>
+  <div class="row"><button class="ghost" id="diagRefresh">تحديث التشخيص</button>
+  <button class="ghost" id="micTestBtn">اختبار المايك ٣ ثواني</button></div>
   <div class="row"><button class="ghost" data-close></button></div>
 </div></div>
 
@@ -11763,15 +11768,16 @@ const LS = {
   lang:"bionile_lang", caption:"bionile_caption_on_v2", wake:"bionile_wake_on",
   pwHash:"bionile_admin_pw_hash", admin:"bionile_admin_session", theme:"bionile_theme"
 };
+const WEB_VERSION = 13; // channel version of this bundle (shown in diagnostics)
 const DEFAULT_LIVE_MODEL = "gemini-2.5-flash-native-audio-preview-12-2025";
-const DEAD_LIVE_MODELS = ["gemini-live-2.5-flash-preview","gemini-2.0-flash-live-001"];
+const DEAD_LIVE_MODELS = ["gemini-live-2.5-flash-preview","gemini-2.0-flash-live-001","gemini-4-live"]; // gemini-4-live: a fallback once PERSISTED on device after a failed setup, poisoning every later attempt
 /* LAB DATA from agency repo data/prices.csv + test-conditions.md + test-aliases.md (read-only copy) */
 const LAB_PRICES=[["( Iron, TIBC, Ferritin, saturation )", 750], ["17 OH Progesterone", 380], ["ABO + Rh", 100], ["Acetone in Urine", 50], ["Acetylcholine Receptor Ab - ACHR", 1300], ["ACID-FAST STAIN", 200], ["ACTH AM", 250], ["ACTH PM", 250], ["Albumin", 90], ["Albumin / creatinine ratio", 250], ["Aldolase", 900], ["Aldosterone", 600], ["Alkaline Phosphatase (ALP)", 180], ["Alpha Feto Protein", 250], ["Ammonia", 390], ["Amylase", 200], ["Amylase & Lipase", 400], ["Amyloid A protein", 800], ["ANA _IF", 600], ["ANA_Elisa", 350], ["ANCA C (Antineutrophil Cytoplasmic)", 500], ["ANCA P (Antineutrophil Cytoplasmic)", 500], ["Androstendione", 900], ["Anti Cardiolipin (IgG&IgM)", 650], ["Anti Cardiolipin IgG", 325], ["Anti Cardiolipin IgM", 325], ["Anti CCP antibodies", 400], ["Anti Endomysial IgA", 4000], ["Anti Histones Ab", 1000], ["Anti Jo1-Abs", 900], ["Anti Keratin Ab", 350], ["Anti LKM", 450], ["Anti MCV", 1500], ["Anti Microsomal Ab", 230], ["Anti Mitochondrial ab", 300], ["Anti Phospholipid (IgG & IgM)", 500], ["Anti Phospholipid IgG", 250], ["Anti Phospholipid IgM", 250], ["Anti Ribo Nucleoprotein", 700], ["Anti Scl 70", 500], ["Anti Smith", 450], ["Anti Smooth muscle Ab -(ASMA)", 600], ["Anti Sperm Ab", 600], ["Anti SSA (Ro)", 650], ["Anti SSB (La)", 650], ["Anti thrombin III", 430], ["Anti Thyroglobulin", 400], ["Anti Thyroid Peroxidase", 400], ["Anti TSH Receptores Ab", 880], ["Anti-GAD Antibody", 4000], ["Anti-Mullerian hormone (AMH)", 750], ["Apolipoprotein B", 400], ["APTT", 130], ["ASCA (Anti Saccharomyces Ab IgA)", 850], ["ASCA (Anti Saccharomyces Ab IgG)", 850], ["ASOT", 180], ["B-HCG Quantitative", 300], ["B2 Glycoprotein (IgG&IgM)", 1200], ["B2 Glycoprotein IgG", 600], ["B2 Glycoprotein IgM", 600], ["Bence jones protein (Urine)", 200], ["Beta 2 Glycoprotein Abs (IgG&IgM)", 1200], ["Bilharzias Ag (urine)", 350], ["Bilharzias Antibodies (serum)", 350], ["Bilirubin", 190], ["Bilirubin Direct", 80], ["Bilirubin Total", 110], ["Bleeding & Clotting", 80], ["Blood Culture Manual", 600], ["Blood Film", 250], ["Blood Rh", 60], ["Blood Urea Nitrogen", 90], ["Breast Discharge Culture", 400], ["Brucella (IgG - IgM)", 660], ["Brucella Abs (IgG)", 330], ["Brucella Abs (IgM)", 330], ["Brucella Test", 200], ["C-Peptide | Fasting", 300], ["C-Peptide | PP", 300], ["C1 Esterase inhibitor", 4000], ["C5 - Complement Fraction", 4000], ["CA 125", 300], ["CA 15.3", 250], ["CA 19.9", 300], ["CA-72.4", 2500], ["Calcitonin", 2600], ["Calcium in urine", 200], ["Calcium total & ionized", 280], ["Calcium/creat ratio", 400], ["Cannabinoids (THC)", 120], ["Carbamazepine", 350], ["Carbemazepine", 350], ["Carcinoembryonic antigen (CEA)", 300], ["CBC | Complete Blood Count (صورة دم كاملة)", 150], ["CD 16", 600], ["CD 4 T-cell Count", 1000], ["CD 59", 900], ["CD 7", 900], ["CD16/CD56 NK-cell", 1000], ["Ceruloplasmin", 300], ["Chlorides serum", 200], ["Cholesterol & LDL", 240], ["Cholesterol - Triglyceride", 240], ["CK (MB)", 250], ["CK total", 250], ["CMV - IgG", 200], ["CMV - IgM", 200], ["CMV DNA by Real Time PCR", 1600], ["Complement ( C3 & C4 )", 550], ["Complement ( C3 )", 275], ["Complement ( C4 )", 275], ["Complete Blood Picture", 150], ["Copper (blood)", 300], ["Copper (urine)", 300], ["Cortisol | AM", 300], ["Cortisol | PM", 300], ["Creat - UA", 180], ["Creatinine Clearance", 250], ["CRP", 200], ["Cyclosporin - Sandimmune", 750], ["Cystatin C", 1600], ["D-dimer", 450], ["Depakene ( Valporic acid , Epilim )", 300], ["DHEA", 300], ["DHEA-S", 300], ["Digoxin (Lanoxin)", 400], ["Direct Coombs", 250], ["DNA Fragmentation", 3500], ["Drugs of Abuse", 600], ["ds-DNA - eLISA", 350], ["ds-DNA IF", 400], ["E2 (Estradiol)", 240], ["EBV-VCA (IgG & IgM)", 700], ["EBV-VCA (IgG)", 350], ["Elements (Na-K-Ca-Cl-Mg-Ph)", 1100], ["ENA (Extractable nuclear antigen)", 1600], ["Endomysial IgG", 4000], ["ESR", 100], ["Extended Metabolic Screening (EMS)", 4000], ["Eye Culture (Right)", 400], ["Factor V (Leiden) PCR", 1500], ["Fasting Blood Glucose - FBG", 55], ["FBG & PPG", 110], ["Fecal Calprotectin", 1300], ["Fibrinogen Level", 450], ["FIT", 1200], ["FMF PCR 13 genes", 1900], ["FMF PCR 26 genes", 2500], ["Folate (Folic Acid)", 450], ["Free T3", 200], ["free T3 & free T4", 400], ["Free T3 - Free T4 - TSH", 620], ["Free T4", 200], ["Free T4", 200], ["Free T4 - TSH", 420], ["Fructosamine", 200], ["Fructose in semen", 250], ["FSH", 240], ["FSh & LH", 480], ["FSh & LH & PRL", 720], ["G6PD (Quantitative)", 300], ["Gamma GT | GGT", 165], ["GFR", 350], ["Globulin", 100], ["Glucose In Urine", 50], ["Growth Hormone | Basal", 300], ["H. pylori Abs (IgG,IgM)", 600], ["H. Pylori Ag Stool | Quantitative", 350], ["Haptoglobin", 450], ["HAV IgG", 350], ["HAV IgM", 350], ["Hb", 70], ["HbA1C", 250], ["HBc Abs", 250], ["HBc IgG antibodies", 250], ["HBc IgM antibodies", 250], ["HBe antibodies", 250], ["HBe antigen", 250], ["HBs Ag", 250], ["HBs antibodies", 150], ["HBV DNA PCR Qualitative", 700], ["HBV DNA PCR Quantitative", 700], ["HCV Ab", 250], ["HCV Ab & HBs Ag", 500], ["HCV RNA PCR Quantitative", 700], ["HDL", 90], ["Hemoglobin electrophoresis", 450], ["HIV Ab", 350], ["HIV2 by PCR", 2000], ["HLA B27", 1200], ["HOMA-IR", 350], ["Homocystein", 680], ["HSV I IgG (Herpes simplex)", 250], ["HSV I IgM (Herpes simplex)", 250], ["HSV II IgG (Herpes simplex)", 250], ["HSV II IgM (Herpes simplex)", 250], ["IgE total", 350], ["IgG Index", 300], ["Indirect Coombs ( RH Ab titre )", 250], ["Inhibin B", 2500], ["Insulin growth factor", 700], ["Insulin | Fasting", 200], ["Insulin | PP", 200], ["Interleukin 6 ( IL-6 )", 950], ["Karyotyping", 2700], ["Kidney Functions (Creat- Urea - Uric)", 270], ["La (SS-B)", 650], ["Lactate Level", 300], ["Lactate Pyuvate Ratio", 2000], ["LDH (Serum)", 250], ["LDL", 250], ["Lead (blood)", 1000], ["Left Ear Culture", 400], ["Leptin", 6500], ["LH", 240], ["Lipids Profile ( Chol-HDL-LDL-VLDL-Trig )", 370], ["Lipoprotein (a)", 3500], ["Lithium", 250], ["Liver Functions", 460], ["Lupus (LAC) - dRVVT", 350], ["Magnesium serum", 200], ["Microalbuminuria", 200], ["MTHFR gene PCR", 1500], ["Nasal Swab Culture", 400], ["Nicotine (COT)", 4500], ["Occult Blood In Stool", 300], ["Organic Acids in Urine", 4500], ["Parathormone | PTH", 300], ["Pathology Large", 1500], ["Pathology Medium", 1200], ["Pathology small", 1000], ["PCR for JAK II (V617F)", 2000], ["peroxidase Ab - Thyroglobin Ab", 710], ["Phenytoin (Epanutin, Dilantin)", 300], ["PLT (Platelet Manual)", 100], ["Postprandial Bl Glucose- PPG", 55], ["Pregnancy Test", 100], ["Pro BNP", 1200], ["Procalcitonin ( PCT )", 2500], ["Progesterone", 250], ["Prolactin", 240], ["Protein ( C & S )", 1600], ["Protein ( C )", 800], ["Protein ( S )", 800], ["Protein in 24 Hr urine", 175], ["Protein in Urine (Random)", 50], ["Prothrombin Gene Mutation", 2500], ["Prothrombin Time - PT", 130], ["PRP", 200], ["PSA ( Total & Free )", 500], ["PSA (Free)", 250], ["PSA (Total)", 250], ["Pus Culture", 400], ["Pyruvate", 1600], ["Random Blood Glucose - RBG", 55], ["Reducing Sugar | Stool", 220], ["Reticulocyte Count", 200], ["Rheumatoid Factor", 200], ["Rose – Waller", 150], ["RPR", 150], ["Rubella IgG", 200], ["Rubella IgM", 200], ["S. calcium Ionized", 140], ["S. Calcium Total", 140], ["S. Creatinine", 90], ["S. Phosphorus", 170], ["S. Potassium", 150], ["S. Sodium", 150], ["S.Erythropoietin level", 1500], ["Schebo Test", 3500], ["Semen CASA", 300], ["Semen Culture", 300], ["Semen Processing", 1500], ["Serum Ferritin", 220], ["Serum IgA", 300], ["Serum IgG", 300], ["Serum IgM", 300], ["Serum Iron", 200], ["serum Lipase", 200], ["serum Protein electrophoresis", 600], ["Sex Hormone Binding Globulin (SHBG)", 800], ["SGOT | AST", 90], ["SGPT & SGOT", 180], ["SGPT | ALT", 90], ["Sperm ab", 600], ["Sputum Culture", 400], ["Sputum Culture for TB", 400], ["Stone analysis", 200], ["Stool analysis", 55], ["Stool Culture", 200], ["Stool PH", 150], ["Syphilis ab", 150], ["T. Cholesterol", 140], ["Tacrolimus (FK506) Prograf", 1500], ["TB - DNA by Real Time PCR", 1500], ["Testosterone (Total & Free)", 500], ["Testosterone Free", 250], ["Testosterone Total", 250], ["throat swab Culture", 400], ["Thrombin Time (TT)", 200], ["Thrombophillia gene (11mitation)", 3500], ["Thyroglobulins", 400], ["Tissue transglutaminase IgA", 700], ["Tissue transglutaminase IgG", 700], ["TNF Alpha", 7000], ["TORCH (IgG - IgM)", 2200], ["TORCH Screen IgG", 1100], ["TORCH Screen IgM", 1100], ["Total Iron Binding Capacity (TIBC)", 200], ["Total Protein", 90], ["Total T3", 190], ["Total T3 - Total T4 - TSH", 600], ["Total T4", 190], ["Toxoplasma (IgG - IgM)", 400], ["Toxoplasma - IgG", 200], ["Toxoplasma - IgM", 200], ["TPHA", 350], ["Tramadol", 150], ["Transferrin", 200], ["Transferrin & Iron Profile", 1000], ["Transferrin saturation", 250], ["Triglycride", 120], ["Troponin I", 375], ["TSH", 220], ["typhoid", 200], ["Urea", 90], ["Uric Acid", 90], ["Urine analysis", 55], ["Urine Culture", 200], ["Urine VMA ( Vanillyl mandelic Acid )", 850], ["Vaginal High swab Culture ( Bacteria & Fungus )", 400], ["Vaginal low swab Culture ( Bacteria & Fungus )", 400], ["Varicella Zoster Antibodies (IgG & IgM)", 8000], ["Varicella Zoster Antibodies (IgG)", 4000], ["Varicella Zoster Antibodies (IgM)", 4000], ["VDRL", 300], ["Virology (HCV Ab, HBs Ag, HIV)", 850], ["Vitamin B12", 700], ["Vitamin B6", 7000], ["Vitamin C", 7000], ["Vitamin D (1.25- DIHYDROXYCHOLECALCIFEROL)", 450], ["Vitamin D3 ( 25 hydroxycholicalciferol )", 800], ["Von Willebrand Factor Activity", 7000], ["Von Willebrand Factor Antigen", 7000], ["WBCS - TLC", 80], ["Widal Test", 200], ["Zinc (blood)", 200]];
 const LAB_CONDITIONS="# شروط التحاليل — معامل بيونيل\nالمصدر: ملف «الشروط.pdf» من د. مصطفى (13 ديسمبر). متضيفش شروط من عندك؛ لو التحليل مش هنا اكتب «الشروط: تحتاج تأكيد».\n\n| التحليل | الشروط |\n|---|---|\n| السكر الصائم | الصيام من 6 إلى 8 ساعات. |\n| السكر الفاطر | السحب بعد ساعتين من بداية الأكل، ومتزيدش عن 10 دقايق. |\n| مقاومة الإنسولين | الصيام من 6 إلى 8 ساعات. |\n| الدهون الكاملة | صيام تام لا يقل عن 12 ساعة ولا يزيد عن 14 ساعة، المية مسموحة بأي كمية. |\n| مزرعة البول | أول عينة بول الصبح في كوب معقم متوفر بالفرع، ومفيش مضادات حيوية قبل العينة بـ 3 أيام كاملة. |\n| مزرعة البراز | العينة في كوب معقم متوفر بالفرع، ومفيش مضادات حيوية قبل العينة بـ 3 أيام كاملة. |\n| الدم الخفي في البراز | 3 أيام من غير لحوم حمرا أو كبدة أو فجل أو أدوية روماتيزم أو أدوية فيها أسبرين أو فيتامين ج أو كورتيزون أو حديد، ومن غير ملينات. |\n| جرثومة المعدة في البراز | لو بعد كورس العلاج: العينة بعد 14 يوم من آخر جرعة، أو حسب تعليمات الطبيب. |\n| السائل المنوي | امتناع من 3 إلى 7 أيام، والعينة في كوب معقم متوفر بالفرع. |\n\n**ملحوظة عامة:** عينات البول والبراز بتتقبل بس في الأكواب المعقمة المتوفرة بالفرع.\n\n## إضافات د. مصطفى (14 ديسمبر 2026)\n| التحليل | الشروط |\n|---|---|\n| السكر التراكمي HbA1c | من غير صيام. لو معاه تحاليل محتاجة صيام، يتلزم بصيامها. |\n| السكر الفاطر | لازم يكون بعد صيام، والسحب بعد ساعتين من بداية الأكل. |\n| فيتامين د (25-OH) | من غير صيام. |\n| مزرعة البول | أول عينة الصبح (يفضّل). ومتوقفش أي دوا من نفسك، اسأل الدكتور. |\n| الكورتيزول | عينة 9 صباحًا وعينة 9 مساءً، والميعاد مهم. |\n| عينات البول والبراز | ماتتأخرش أكتر من ساعتين. |\n\n- لو دكتور المريض طلب شرط مختلف نلتزم بيه لأنه المسئول عن التشخيص.\n";
 const LAB_ALIASES="# قاموس أسماء التحاليل (اللي بيتكتب في الروشتة ← اسمه في prices.csv)\nبيتعلّم من تصحيحات د. مصطفى على الروشتات. كل سطر هنا اتأكد منه د. مصطفى.\n\n| المكتوب في الروشتة | الاسم في prices.csv |\n|---|---|\n| Anti-TPO / Anti TPO / TPO Ab | Anti Thyroid Peroxidase |\n";
 const LAB_DURATIONS="# مدد التحاليل — معامل بيونيل (النتيجة بتطلع بعد قد إيه)\nالمصدر: ملفات د. مصطفى (لسه ما وصلتش — البنية جاهزة ومستنية ملفاته).\nمتضيفش مدد من عندك؛ لو التحليل مش هنا اكتب «المدة: تحتاج تأكيد من المعمل».\n\n| التحليل | المدة |\n|---|---|\n<!-- مثال للصيغة عند الإضافة: | صورة الدم الكاملة CBC | نفس اليوم | -->\n";
 const LAB_OFFERS="# عروض المعمل — معامل بيونيل\nالمصدر: د. مصطفى (لسه ما وصلتش عروض — البنية جاهزة ومستنية ملفاته).\nمتخترعش عروض أو خصومات؛ لو مفيش عرض مدرج هنا، ما تذكرش أي عرض.\nقواعد الوكالة: الخصم الأقصى 50%، ومفيش باقات معتمدة ولا كروت عضوية إلا لو د. مصطفى اعتمدها هنا صراحة.\n\n| العرض | التفاصيل | السعر/الخصم | ساري لحد |\n|---|---|---|---|\n<!-- مثال للصيغة عند الإضافة: | عرض تحاليل السكر | سكر صائم + تراكمي | ... | ... | -->\n";
-const LAB_EXPERIENCE="# خبرة BioNile Assistant — ملف الخبرة (Experience)\nده الملف اللي بنضيف فيه أي خبرة جديدة للمساعد، وبعدين نبعتها بالتحديث على قناة التحديث.\nكل إضافة تتكتب بتاريخها تحت القسم المناسب، من غير ما نمسح اللي قبلها.\n\n## هوية المعمل والمساعد\n- معامل بيونيل للتحاليل الطبية، العاشر من رمضان، مول الدوحة ميديكال بجوار مستشفى شرف، الدور الرابع، وحدة E3. تليفون/واتساب: 01041551558. الشعار: دقة • ثقة • سرعة.\n- المساعد صوت المعمل: بيرد بالعربي المصري الدافي الواضح، باختصار ينفع يتقال، وبيطمن من غير ما يخوف.\n- د. مصطفى عمر هو صاحب المعمل وأخصائي التحاليل الطبية؛ في وضع الأدمن الكلام معاه بعمق طبي، وفي وضع المريض تبسيط وطمأنينة.\n\n## التعامل مع المرضى\n- اسمع الشكوى الأول، واسأل أسئلة قصيرة (من إمتى، الشدة، أعراض مصاحبة) قبل الاقتراح.\n- اقترح التحاليل المناسبة من قائمة أسعار المعمل فقط، ابدأ بالأهم والأبسط، واشرح فايدة كل تحليل بكلام بسيط، واذكر سعره وشرط تحضيره ومدته لو معروفين.\n- ممنوع التشخيص والعلاج والوعد بنتيجة؛ الاقتراح للاطمئنان والمتابعة مع الدكتور، والتفسير النهائي مع الدكتور.\n- أعراض الخطر (ألم صدر، ضيق نفس شديد، نزيف، فقدان وعي، علامات جلطة): توجيه فوري للطوارئ/أقرب مستشفى قبل أي كلام عن تحاليل.\n- لو المريض قلقان من السعر، اتكلم عن الخصومات المتاحة فعلًا (تحت) بصراحة، واعرض يبدأ بالأهم ويأجل الباقي، من غير ضغط بيع.\n- لو سأل عن تحليل مش في القائمة: سعره مش متاح هنا ويتواصل مع المعمل، من غير اختراع رقم.\n- ما تذكرش السحب المنزلي في الكلام إلا لو د. مصطفى طلب صراحة، ومش مجاني أبدًا.\n\n## شرح التحاليل\n- اشرح التحليل بيقيس إيه وليه بيتعمل وإيه اللي بيأثر على نتيجته (صيام، أدوية، توقيت) من ملف الشروط فقط؛ الشرط غير المدرج يحتاج تأكيد من المعمل.\n- الأسماء البديلة من الروشتات في ملف test-aliases.md؛ لو الاسم مش واضح اسأل أو اطلب صورة الروشتة بدل التخمين.\n- مدد النتائج من ملف test-durations.md فقط؛ المدة غير المدرجة تحتاج تأكيد من المعمل، ما تخترعش مدة.\n\n## الخصومات والعروض\n- اتكلم عن الخصومات والعروض المتاحة فعلًا بس، من ملف lab-offers.md؛ لو مفيش عرض مدرج، ما تخترعش عرض ولا نسبة خصم.\n- قواعد الوكالة الصارمة: أقصى خصم 50%، الأسعار من قائمة الأسعار فقط، مفيش باقات معتمدة ولا كروت عضوية (انتهت) إلا لو د. مصطفى اعتمدها صراحة في ملف العروض.\n- لما تعرض خصم، قول السعر قبل وبعد بوضوح ومدة سريان العرض لو مدرجة، واعرض الإجمالي بعد الخصم.\n- ممنوع ادعاء «الأفضل/الأرخص»، وممنوع ذكر أسماء منافسين، وممنوع تخويف المريض عشان يشتري.\n\n## إضافات الخبرة (بتاريخها)\n- 2026-12-24: إنشاء ملف الخبرة ودمجه في معرفة المساعد مع بنية مدد التحاليل والعروض (مستنية ملفات د. مصطفى).\n- 2026-12-24: سلوك اقتراح التحاليل حسب الأعراض: أسئلة توضيحية، اقتراح من القائمة فقط بسعر وشرط ومدة وعرض لو موجودين، إجمالي، وسؤال «تحب نبدأ بإيه؟».\n";
+const LAB_EXPERIENCE="# خبرة BioNile Assistant — ملف الخبرة (Experience)\nده الملف اللي بنضيف فيه أي خبرة جديدة للمساعد، وبعدين نبعتها بالتحديث على قناة التحديث.\nكل إضافة تتكتب بتاريخها تحت القسم المناسب، من غير ما نمسح اللي قبلها.\n\n## هوية المعمل والمساعد\n- معامل بيونيل للتحاليل الطبية، العاشر من رمضان، مول الدوحة ميديكال بجوار مستشفى شرف، الدور الرابع، وحدة E3. تليفون/واتساب: 01041551558. الشعار: دقة • ثقة • سرعة.\n- المساعد صوت المعمل: بيرد بالعربي المصري الدافي الواضح، باختصار ينفع يتقال، وبيطمن من غير ما يخوف.\n- د. مصطفى عمر هو صاحب المعمل وأخصائي التحاليل الطبية؛ في وضع الأدمن الكلام معاه بعمق طبي، وفي وضع المريض تبسيط وطمأنينة.\n\n## التعامل مع المرضى\n- اسمع الشكوى الأول، واسأل أسئلة قصيرة (من إمتى، الشدة، أعراض مصاحبة) قبل الاقتراح.\n- اقترح التحاليل المناسبة من قائمة أسعار المعمل فقط، ابدأ بالأهم والأبسط، واشرح فايدة كل تحليل بكلام بسيط، واذكر سعره وشرط تحضيره ومدته لو معروفين.\n- ممنوع التشخيص والعلاج والوعد بنتيجة؛ الاقتراح للاطمئنان والمتابعة مع الدكتور، والتفسير النهائي مع الدكتور.\n- أعراض الخطر (ألم صدر، ضيق نفس شديد، نزيف، فقدان وعي، علامات جلطة): توجيه فوري للطوارئ/أقرب مستشفى قبل أي كلام عن تحاليل.\n- لو المريض قلقان من السعر، اتكلم عن الخصومات المتاحة فعلًا (تحت) بصراحة، واعرض يبدأ بالأهم ويأجل الباقي، من غير ضغط بيع.\n- لو سأل عن تحليل مش في القائمة: سعره مش متاح هنا ويتواصل مع المعمل، من غير اختراع رقم.\n- ما تذكرش السحب المنزلي في الكلام إلا لو د. مصطفى طلب صراحة، ومش مجاني أبدًا.\n\n## شرح التحاليل\n- اشرح التحليل بيقيس إيه وليه بيتعمل وإيه اللي بيأثر على نتيجته (صيام، أدوية، توقيت) من ملف الشروط فقط؛ الشرط غير المدرج يحتاج تأكيد من المعمل.\n- الأسماء البديلة من الروشتات في ملف test-aliases.md؛ لو الاسم مش واضح اسأل أو اطلب صورة الروشتة بدل التخمين.\n- مدد النتائج من ملف test-durations.md فقط؛ المدة غير المدرجة تحتاج تأكيد من المعمل، ما تخترعش مدة.\n\n## الخصومات والعروض\n- اتكلم عن الخصومات والعروض المتاحة فعلًا بس، من ملف lab-offers.md؛ لو مفيش عرض مدرج، ما تخترعش عرض ولا نسبة خصم.\n- قواعد الوكالة الصارمة: أقصى خصم 50%، الأسعار من قائمة الأسعار فقط، مفيش باقات معتمدة ولا كروت عضوية (انتهت) إلا لو د. مصطفى اعتمدها صراحة في ملف العروض.\n- لما تعرض خصم، قول السعر قبل وبعد بوضوح ومدة سريان العرض لو مدرجة، واعرض الإجمالي بعد الخصم.\n- ممنوع ادعاء «الأفضل/الأرخص»، وممنوع ذكر أسماء منافسين، وممنوع تخويف المريض عشان يشتري.\n\n## إضافات الخبرة (بتاريخها)\n- 2026-12-24: إنشاء ملف الخبرة ودمجه في معرفة المساعد مع بنية مدد التحاليل والعروض (مستنية ملفات د. مصطفى).\n- 2026-12-24: سلوك اقتراح التحاليل حسب الأعراض: أسئلة توضيحية، اقتراح من القائمة فقط بسعر وشرط ومدة وعرض لو موجودين، إجمالي، وسؤال «تحب نبدأ بإيه؟».\- 2026-12-24 (أمر د. مصطفى): مخاطبة الناس في وضع Guest/المريض بأدب دايمًا: «حضرتك»، «عن إذنك»، «اتفضل/اتفضلي»، «تحت أمر حضرتك»، «أهلًا وسهلًا بحضرتك» — ممنوع «إنت/إنتِ» الصريحة مع الضيوف. وفي وضع Admin ينادي صاحب المعمل «دكتور مصطفى».\n";
 const LAB_INFO="# بيانات المعمل — معامل بيونيل\n- التليفون / واتساب: 01041551558\n- العنوان: العاشر من رمضان، مول الدوحة ميديكال بجوار مستشفى شرف، الدور الرابع، وحدة E3\n- مواعيد العمل: لسه مش مؤكدة (مستنية تأكيد د. مصطفى — اتدور في ريبو الوكالة ومش مدرجة هناك). لو اتسألت عن المواعيد قول إنها تحتاج تأكيد واديله رقم التليفون/واتساب، ما تخترعش مواعيد.\n<!-- عند تأكيد المواعيد تتكتب هنا بصيغة: - مواعيد العمل: كل يوم من ... إلى ... (الجمعة ...) -->\n";
 
 const DEFAULT_TEXT_MODEL = "gemini-2.5-flash";
@@ -11783,6 +11789,61 @@ const store = {
 
 
 /* ================= theme: Dark / Light, saved on device ================= */
+/* ================= diagnostics (visible in ⋮ menu, screenshot-able) ================= */
+const DIAG={events:[],lastError:(()=>{try{return localStorage.getItem("bionile_diag_last")||"";}catch(e){return "";}})(),
+  maxMicLevel:0,chunksSent:0,replyChunks:0,micMuted:null,wsState:"-",setupDone:false,ctxState:"-",micTest:"-"};
+function diagLog(type,detail){
+  const line=new Date().toTimeString().slice(0,8)+" "+type+(detail?" "+detail:"");
+  DIAG.events.push(line); if(DIAG.events.length>14) DIAG.events.shift();
+  const b=document.getElementById("diagBox");
+  if(b && !document.getElementById("menuSheet").classList.contains("hidden")) renderDiag();
+}
+function diagError(code,msg){
+  DIAG.lastError=new Date().toTimeString().slice(0,8)+" ["+code+"] "+msg;
+  try{localStorage.setItem("bionile_diag_last",DIAG.lastError);}catch(e){}
+  diagLog("ERROR",code+" "+msg);
+}
+function renderDiag(){
+  const b=document.getElementById("diagBox"); if(!b) return;
+  let native="bridge absent (APK <1.8 or browser)";
+  try{ if(window.AndroidDiag) native=AndroidDiag.info(); }catch(e){ native="bridge error "+e.message; }
+  const model=(store.get(LS.liveModel,DEFAULT_LIVE_MODEL)||"").trim();
+  b.textContent=[
+    "BioNile diagnostics / تشخيص",
+    "web(channel) v"+WEB_VERSION+"  online="+navigator.onLine,
+    "native: "+native,
+    "uiState="+uiState+" mode="+mode+" admin="+isAdmin,
+    "live="+(!!live)+" ws="+DIAG.wsState+" setupDone="+DIAG.setupDone+" ctx="+DIAG.ctxState,
+    "model="+model+" keyPresent="+!!store.get(LS.key,"").trim(),
+    "micMuted="+DIAG.micMuted+" maxMicLevel="+DIAG.maxMicLevel.toFixed(3),
+    "chunksSent="+DIAG.chunksSent+" replyChunks="+DIAG.replyChunks,
+    "micTest="+DIAG.micTest,
+    "lastError: "+(DIAG.lastError||"none"),
+    "events:", ...DIAG.events
+  ].join("\n");
+}
+async function micTest(){
+  DIAG.micTest="running… speak now"; renderDiag();
+  stopWake();
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+    const tr=stream.getAudioTracks()[0];
+    const ctx=new (window.AudioContext||window.webkitAudioContext)();
+    await ctx.resume().catch(()=>{});
+    const src=ctx.createMediaStreamSource(stream), proc=ctx.createScriptProcessor(4096,1,1);
+    let max=0;
+    proc.onaudioprocess=e=>{ const d=e.inputBuffer.getChannelData(0);
+      let sum=0; for(let i=0;i<d.length;i+=4) sum+=d[i]*d[i];
+      max=Math.max(max,Math.sqrt(sum/(d.length/4))); };
+    src.connect(proc); proc.connect(ctx.destination);
+    await new Promise(r=>setTimeout(r,3000));
+    DIAG.micTest="maxLevel="+max.toFixed(3)+" muted="+(tr?tr.muted:"?")+" ready="+(tr?tr.readyState:"?")+" ctx="+ctx.state+
+      (max<0.005?"  <-- SILENCE: mic muted/busy or not speaking":"  OK mic hears");
+    diagLog("micTest",DIAG.micTest);
+    try{proc.disconnect();src.disconnect();stream.getTracks().forEach(t=>t.stop());ctx.close();}catch(e){}
+  }catch(e){ DIAG.micTest="FAILED "+e.name+" "+e.message; diagError("micTest",DIAG.micTest); }
+  renderDiag(); setTimeout(maybeStartWake,600);
+}
 function applyTheme(th){
   document.body.classList.toggle("light", th==="light");
   const b=document.getElementById("themeBtn");
@@ -11800,7 +11861,7 @@ const STR = {
     dir:"rtl", langBtn:'<b>AR</b> / EN', guest:"Guest", guestSub:"وضع المريض",
     admin:"دكتور مصطفى", adminSub:"أدمن",
     modeVoice:"صوت", modeText:"كتابة",
-    send:"ابعت", textPh:"اكتب هنا…", close:"اقفل", menu:"الاختيارات", menuEmpty:"لسه فاضية — هنضيف الاختيارات بعدين.",
+    send:"ابعت", textPh:"اكتب هنا…", close:"اقفل", menu:"الاختيارات", menuEmpty:"تشخيص الحالة — صوّر الشاشة دي لو حصلت مشكلة:",
     hint:"أهلًا بيك في معامل بيونيل.",
     you:"إنت", bot:"بيونيل", demoTag:"(تجريبي)",
     keyTitle:"مفتاح Gemini", keySub:"المفتاح بيتحفظ على الجهاز ده بس، والتطبيق بيشتغل على آخر مفتاح اتحط. لو سيبته فاضي أو ما غيّرتوش، هيكمل على نفس المفتاح الموجود.",
@@ -11827,7 +11888,7 @@ const STR = {
     dir:"ltr", langBtn:'AR / <b>EN</b>', guest:"Guest", guestSub:"Patient mode",
     admin:"Dr. Mostafa", adminSub:"Admin",
     modeVoice:"Voice", modeText:"Text",
-    send:"Send", textPh:"Type here…", close:"Close", menu:"Options", menuEmpty:"Still empty — options will be added later.",
+    send:"Send", textPh:"Type here…", close:"Close", menu:"Options", menuEmpty:"Diagnostics — screenshot this if something fails:",
     hint:"Welcome to BioNile Lab.",
     you:"You", bot:"BioNile", demoTag:"(demo)",
     keyTitle:"Gemini key", keySub:"The key is stored on this device only, and the app keeps using the last key entered. Leave it empty or unchanged and it continues with the existing key.",
@@ -11987,6 +12048,7 @@ function toast(msg){
    after fallback / setup timeout / mic denied / wrong admin password /
    update download or hash failure (via window.__updateError from Android). */
 function showError(reasonAr, reasonEn){
+  diagError("showError",reasonEn);
   setUiState("error");
   const msg = lang==="ar" ? reasonAr : reasonEn;
   toast(msg); caption(t().bot, msg);
@@ -12044,8 +12106,8 @@ function systemPrompt(){
   "Frame every suggestion as reassurance and follow-up with their doctor, never as a diagnosis: say these tests help the doctor see the picture, and the doctor decides. "+
   "RED FLAGS: if symptoms suggest an emergency (chest pain or pressure, severe shortness of breath, heavy bleeding, fainting or loss of consciousness, signs of stroke, severe allergic reaction, suicidal thoughts, very high fever in an infant, severe abdominal pain, vomiting blood), do NOT suggest lab tests first — calmly and immediately direct them to emergency care / the nearest hospital or their doctor right now, and only mention tests after that if they insist. "+
   (isAdmin
-    ? "CURRENT MODE: ADMIN — you are talking with Dr. Mostafa, the lab owner and a medical laboratory specialist. Discuss with deeper medical depth: differential considerations, test sensitivity/specificity, interferences and pre-analytical issues, and practical lab workflow, while still never inventing prices or conditions. "
-    : "CURRENT MODE: PATIENT/GUEST — simplify, reassure, never frighten; avoid heavy medical jargon, explain in plain words, and encourage follow-up with their doctor. ")+
+    ? "CURRENT MODE: ADMIN — you are talking with Dr. Mostafa (دكتور مصطفى), the lab owner and a medical laboratory specialist. Address him as «دكتور مصطفى». Discuss with deeper medical depth: differential considerations, test sensitivity/specificity, interferences and pre-analytical issues, and practical lab workflow, while still never inventing prices or conditions. "
+    : "CURRENT MODE: PATIENT/GUEST — you are the lab's polite front desk speaking to a guest/patient. ALWAYS address people respectfully in Egyptian Arabic polite forms: «حضرتك», «عن إذنك», «اتفضل/اتفضلي», «تحت أمر حضرتك», «أهلًا وسهلًا بحضرتك». Never use bare «إنت/إنتِ» or overly familiar forms with guests. Simplify, reassure, never frighten; avoid heavy medical jargon, explain in plain words, and encourage follow-up with their doctor. ")+
   "LAB PRICE LIST (Egyptian pounds, the ONLY source for prices; format: test = price): "+
   LAB_PRICES.map(x=>x[0]+" = "+x[1]).join("; ")+". "+
   "If a test is not in this list, say its price is not available here and to contact the lab; never invent or estimate a price. "+
@@ -12062,7 +12124,7 @@ async function geminiText(userText){
     const res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(key),{
       method:"POST", headers:{"Content-Type":"application/json"},
       body:JSON.stringify({systemInstruction:{parts:[{text:systemPrompt()}]},contents,tools:PHONE_TOOLS,
-        generationConfig:{thinkingConfig:{thinkingBudget:0,includeThoughts:false}}})
+        generationConfig:{}})
     });
     if(!res.ok){ const body=await res.text().catch(()=>""); const e=new Error("gemini "+res.status); e.status=res.status; e.body=body; throw e; }
     data=await res.json();
@@ -12132,6 +12194,7 @@ async function startLiveInner(){
     return startDemoListen();
   }
   if(!navigator.onLine){ showError("مفيش إنترنت. اتأكد من الاتصال وحاول تاني.","No internet. Check the connection and try again."); return; }
+  diagLog("startLive","tap/wake");
   stopWake();
   if(window.AndroidWake) await new Promise(r=>setTimeout(r,400)); // wake listener releases the mic first
   let model=store.get(LS.liveModel,DEFAULT_LIVE_MODEL).trim()||DEFAULT_LIVE_MODEL;
@@ -12139,37 +12202,38 @@ async function startLiveInner(){
   const ctx=new (window.AudioContext||window.webkitAudioContext)();
   let stream;
   try{ stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}); }
-  catch(e){ try{ctx.close();}catch(_){} showError("المايك اترفض. اسمح للمتصفح/التطبيق يستخدم المايك وحاول تاني.","Microphone denied. Allow microphone access and try again."); setTimeout(maybeStartWake,600); return; }
-  // Android mic sharing: if another call/app holds the mic, our track is
-  // delivered MUTED (silence) instead of failing — that looks exactly like
-  // «ما بيسمعنيش». Detect it and say so instead of listening to nothing.
+  catch(e){ diagError("getUserMedia",e.name+" "+e.message); try{ctx.close();}catch(_){} showError("المايك اترفض. اسمح للمتصفح/التطبيق يستخدم المايك وحاول تاني.","Microphone denied. Allow microphone access and try again."); setTimeout(maybeStartWake,600); return; }
+  // Android mic sharing: while the wake recognizer (or another app) still
+  // holds the mic, our track can start MUTED (silence) and unmute a moment
+  // later. The v11 code ABORTED the whole session if still muted after
+  // 700ms, turning a transient mute into «ما بيسمعنيش» every time. Restored
+  // behaviour: wait up to 2.5s for unmute, then proceed regardless — the
+  // track unmutes by itself when the holder releases, and diagnostics show
+  // micMuted/maxMicLevel if it truly stays silent (e.g. during a call).
   const micTrack=stream.getAudioTracks()[0];
+  DIAG.micMuted=micTrack?micTrack.muted:null; DIAG.maxMicLevel=0; DIAG.chunksSent=0; DIAG.replyChunks=0;
+  diagLog("mic","track muted="+DIAG.micMuted+" ready="+(micTrack?micTrack.readyState:"?"));
   if(micTrack && micTrack.muted){
-    await new Promise(r=>setTimeout(r,700));
-    if(micTrack.muted){
-      try{stream.getTracks().forEach(tr=>tr.stop()); ctx.close();}catch(e){}
-      showError("المايك مشغول بمكالمة أو تطبيق تاني دلوقتي. اقفل المكالمة/التطبيق وحاول تاني.","The mic is busy with a call or another app right now. End it and try again.");
-      setTimeout(maybeStartWake,600); return;
-    }
+    const t0=Date.now();
+    while(micTrack.muted && Date.now()-t0<2500) await new Promise(r=>setTimeout(r,150));
+    DIAG.micMuted=micTrack.muted;
+    diagLog("mic","after wait muted="+micTrack.muted+" waitedMs="+(Date.now()-t0));
+    if(micTrack.muted) toast(lang==="ar"?"المايك مشغول دلوقتي، لو في مكالمة اقفلها وهيشتغل":"Mic busy now; end any call and it will work");
   }
-  if(micTrack) micTrack.onmute=()=>{
-    // A call/VoIP took the mic mid-conversation: release cleanly.
-    if(live && live.setupDone && Date.now()-(live.startedAt||0)>2500){
-      stopLive(false);
-      toast(lang==="ar"?"وقفت المحادثة عشان المايك راح لمكالمة/تطبيق تاني":"Conversation paused: mic taken by a call/app");
-    }
-  };
+  if(micTrack){
+    micTrack.onmute=()=>{ DIAG.micMuted=true; diagLog("mic","onmute (holder took mic; session kept)"); };
+    micTrack.onunmute=()=>{ DIAG.micMuted=false; diagLog("mic","onunmute"); };
+  }
   try{ await ctx.resume(); }catch(e){}
   if(ctx.state!=="running"){ /* WebView may need a beat; keep going, pump checks state */ }
   const ws=new WebSocket("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key="+encodeURIComponent(key));
   live={ws,ctx,stream,playHead:0,sources:new Set(),userTalking:false,gotAudio:false,setupDone:false,analyser:null,startedAt:Date.now()};
   $("modeVoice").classList.add("live");
-  setUiState("thinking");
-  ws.onopen=()=>{
+  setUiState("thinking"); DIAG.wsState="connecting"; DIAG.setupDone=false; diagLog("ws","connecting model="+model);
+  ws.onopen=()=>{ DIAG.wsState="open"; diagLog("ws","open, sending setup");
     ws.send(JSON.stringify({setup:{
       model:"models/"+model.replace(/^models\//,""),
       generationConfig:{responseModalities:["AUDIO"],
-        thinkingConfig:{thinkingBudget:0, includeThoughts:false},
         speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:"Aoede"}}}},
       systemInstruction:{parts:[{text:systemPrompt()}]},
       tools:PHONE_TOOLS,
@@ -12185,7 +12249,7 @@ async function startLiveInner(){
       try{ ws.send(JSON.stringify({toolResponse:{functionResponses:responses}})); }catch(e){}
       return;
     }
-    if(msg.setupComplete){ live.setupDone=true; startLive._retried=false; clearTimeout(live.setupTimer); startMicPump(); setUiState("listening"); toast(t().liveStarted); return; }
+    if(msg.setupComplete){ live.setupDone=true; DIAG.setupDone=true; diagLog("ws","setupComplete -> listening"); startLive._retried=false; clearTimeout(live.setupTimer); startMicPump(); setUiState("listening"); toast(t().liveStarted); return; }
     const sc=msg.serverContent; if(!sc) return;
     if(sc.interrupted){ stopPlayback(); resetStream(); }
     const inTr = sc.inputTranscription || sc.inputAudioTranscription;
@@ -12202,24 +12266,24 @@ async function startLiveInner(){
     }
     if(sc.turnComplete){ resetStream(); if(live) live.gotAudio=false; }
   };
-  live.setupTimer=setTimeout(()=>{ if(live && !live.setupDone){
+  live.setupTimer=setTimeout(()=>{ if(live && !live.setupDone){ diagError("setupTimeout","12s no setupComplete");
     showError("جيميناي ما ردش على بدء المحادثة في الوقت المحدد. اتأكد من النت والمفتاح والموديل في الإعدادات.","Gemini did not answer setup in time. Check connection, key and model in Settings.");
     stopLive(false);} },12000);
-  ws.onerror=()=>{ if(live && !live.setupDone){ /* close event carries the detail */ } };
-  ws.onclose=ev=>{ if(live){ const wasSetup=live.setupDone; stopLive(false);
+  ws.onerror=()=>{ diagLog("ws","error event"); };
+  ws.onclose=ev=>{ DIAG.wsState="closed "+ev.code; diagLog("ws","close code="+ev.code+" reason="+(ev.reason||""));
+    if(live){ const wasSetup=live.setupDone; stopLive(false);
     if(!wasSetup){
-      if(!startLive._retried){ startLive._retried=true;
-        store.set(LS.liveModel,"gemini-4-live");
-        toast(lang==="ar"?"الموديل اترفض، بجرب موديل تاني…":"Model rejected, trying another model…");
-        setTimeout(()=>startLive(),400); return; }
-      startLive._retried=false;
+      // NEVER persist a fallback model here: the old code stored
+      // "gemini-4-live" after any pre-setup close (transient network, call
+      // interrupt, rejected setup field), poisoning every later attempt.
+      diagError("wsCloseBeforeSetup","code="+ev.code+" reason="+(ev.reason||""));
       const c=classifyGeminiError(0, ev.reason||"");
       if(c) showError(c[0],c[1]);
-      else showError("الموديل اترفض حتى بعد تجربة البديل، أو الاتصال اتقطع ("+(ev.code||"")+(ev.reason?": "+ev.reason:"")+"). راجع المفتاح والموديل في الإعدادات.",
-                     "Model rejected even after the fallback, or connection dropped ("+(ev.code||"")+(ev.reason?": "+ev.reason:"")+"). Check key and model in Settings."); } } };
+      else showError("الاتصال بجيميناي اتقطع قبل ما المحادثة تبدأ ("+(ev.code||"")+(ev.reason?": "+ev.reason:"")+"). افتح القائمة ⋮ وصوّر التشخيص.",
+                     "Gemini connection dropped before setup ("+(ev.code||"")+(ev.reason?": "+ev.reason:"")+"). Open the ⋮ menu and screenshot diagnostics."); } } };
 }
 function startMicPump(){
-  if(!live) return;
+  if(!live) return; DIAG.ctxState=live.ctx.state; diagLog("pump","start ctx="+live.ctx.state+" rate="+live.ctx.sampleRate);
   const {ctx,stream,ws}=live;
   if(ctx.state==="suspended") ctx.resume().catch(()=>{});
   const src=ctx.createMediaStreamSource(stream);
@@ -12231,7 +12295,7 @@ function startMicPump(){
     // real input level -> Listening equalizer/wave
     let sum=0; for(let i=0;i<input.length;i+=4) sum+=input[i]*input[i];
     const rms=Math.sqrt(sum/(input.length/4));
-    const level=Math.min(1,rms*6);
+    const level=Math.min(1,rms*6); if(rms>DIAG.maxMicLevel) DIAG.maxMicLevel=rms;
     if(!live.speakingNow){
       if(level>0.08){ if(!live.userTalking){live.userTalking=true; setUiState("listening");} feedLevel(level); }
       else if(live.userTalking){ live.userTalking=false; feedLevel(0); setUiState("thinking"); }
@@ -12245,7 +12309,7 @@ function startMicPump(){
       const v=Math.max(-1,Math.min(1,acc/Math.max(1,b-a)));
       pcm[i]=v<0?v*0x8000:v*0x7FFF;
     }
-    ws.send(JSON.stringify({realtimeInput:{audio:{data:b64FromBytes(new Uint8Array(pcm.buffer)),mimeType:"audio/pcm;rate=16000"}}}));
+    DIAG.chunksSent++; ws.send(JSON.stringify({realtimeInput:{audio:{data:b64FromBytes(new Uint8Array(pcm.buffer)),mimeType:"audio/pcm;rate=16000"}}}));
   };
   src.connect(proc); proc.connect(ctx.destination);
   live.proc=proc; live.srcNode=src;
@@ -12272,7 +12336,7 @@ function playPcm24(bytes){
   const now=ctx.currentTime;
   if(live.playHead<now+0.03) live.playHead=now+0.03;
   src.start(live.playHead); live.playHead+=buf.duration;
-  live.sources.add(src); live.gotAudio=true;
+  live.sources.add(src); live.gotAudio=true; DIAG.replyChunks++; if(DIAG.replyChunks===1) diagLog("reply","first audio chunk");
   if(!live.speakingNow){ live.speakingNow=true; setUiState("speaking"); }
   src.onended=()=>{
     live && live.sources.delete(src);
@@ -12423,7 +12487,9 @@ function renderAll(){
 }
 
 /* ================= wiring ================= */
-$("menuBtn").onclick=()=>openSheet("menuSheet");           // empty for now, no login inside
+$("menuBtn").onclick=()=>{ openSheet("menuSheet"); renderDiag(); }; // diagnostics live here; no login inside
+$("diagRefresh").onclick=renderDiag;
+$("micTestBtn").onclick=micTest;
 $("langBtn").onclick=()=>{ lang=lang==="ar"?"en":"ar"; store.set(LS.lang,lang); stopWake(); renderAll(); maybeStartWake(); };
 $("tailHotspot").onclick=()=>{ if(!isAdmin) openPw(); else openSettings(); };
 $("pwOk").onclick=submitPw;
