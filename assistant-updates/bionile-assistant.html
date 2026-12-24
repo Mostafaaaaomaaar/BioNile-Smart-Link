@@ -12075,8 +12075,28 @@ function previewLogoState(state,seconds){
   },dur);
   return {result:"showing_"+state,seconds:dur/1000};
 }
+/* Keep screen on while assistant is working (owner request): active
+   session states hold a screen wake lock; idle/error release it so the
+   battery is not drained when nothing is happening. Native shell also
+   sets FLAG_KEEP_SCREEN_ON from the same state signal. */
+let screenWakeLock=null;
+async function updateScreenWakeLock(s){
+  const active=(s==="listening"||s==="thinking"||s==="speaking");
+  try{
+    if(active && !screenWakeLock && navigator.wakeLock && !document.hidden){
+      screenWakeLock=await navigator.wakeLock.request("screen");
+      screenWakeLock.addEventListener("release",()=>{ screenWakeLock=null; });
+    }else if(!active && screenWakeLock){
+      const wl=screenWakeLock; screenWakeLock=null; await wl.release();
+    }
+  }catch(e){ /* native flag still covers the APK */ }
+}
+document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden) updateScreenWakeLock(uiState);
+});
 function setUiState(s){
   uiState=s;
+  updateScreenWakeLock(s);
   try{ if(riveInst&&riveInst.play&&riveInst.isPlaying===false) riveInst.play(); }catch(e){}
   if(!OVERLAY_MODE && window.AndroidOverlay){ try{ AndroidOverlay.state(s); }catch(e){} }
   if(s==="error"){
