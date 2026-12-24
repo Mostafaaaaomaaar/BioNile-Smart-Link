@@ -11962,11 +11962,35 @@ function classifyGeminiError(status, text){
   return null;
 }
 
+
+/* ================= phone actions (system assistant) =================
+   Executed natively via AndroidApps bridge (official intents + media keys):
+   open other apps, play/search music (YouTube Music...), control playback. */
+const PHONE_TOOLS=[{functionDeclarations:[
+  {name:"open_app",description:"Open another app on the phone by name, e.g. YouTube Music, WhatsApp, YouTube, Chrome, Maps, Spotify, Camera, Settings. Use when the user asks to open an app.",
+   parameters:{type:"OBJECT",properties:{app:{type:"STRING",description:"App name in Arabic or English"}},required:["app"]}},
+  {name:"play_music",description:"Play or search for a song/artist in a music app (default YouTube Music). Use when the user asks to play music or a song.",
+   parameters:{type:"OBJECT",properties:{query:{type:"STRING",description:"Song or artist to play"},app:{type:"STRING",description:"Music app name, default YouTube Music"}},required:["query"]}},
+  {name:"media_control",description:"Control whatever media is playing on the phone: play, pause, next, previous, stop.",
+   parameters:{type:"OBJECT",properties:{action:{type:"STRING",enum:["play","pause","next","previous","stop"]}},required:["action"]}}
+]}];
+function executePhoneAction(name,args){
+  args=args||{};
+  if(!window.AndroidApps) return {result:"phone_actions_unavailable_in_browser"};
+  try{
+    if(name==="open_app") return {result:window.AndroidApps.openApp(String(args.app||""))};
+    if(name==="play_music") return {result:window.AndroidApps.playMusic(String(args.query||""),String(args.app||"youtube music"))};
+    if(name==="media_control") return {result:window.AndroidApps.mediaControl(String(args.action||"play"))};
+  }catch(e){ return {result:"failed"}; }
+  return {result:"unknown_tool"};
+}
+
 /* ================= Gemini text (fallback / text mode) ================= */
 const history=[];
 function systemPrompt(){
   return "You are BioNile Assistant, the voice assistant of BioNile Lab (معامل بيونيل للتحاليل الطبية), a medical laboratory in 10th of Ramadan City, Egypt. "+
   "Reply in "+(lang==="ar"?"Egyptian Arabic dialect, warm and clear":"English")+", briefly, suitable to be spoken aloud. "+
+  "PHONE ASSISTANT: You are also the phone assistant. When asked to open an app, play music/a song, or pause/skip/stop playback, call the matching tool (open_app, play_music, media_control) instead of only talking about it, then confirm briefly what happened based on the tool result; if the result is not_installed or failed, say so honestly. "+
   "PRONUNCIATION (strict): the lab name BioNile is pronounced «بايو نيل» — two separate parts, Bio + Nile, with a clear long vowel in «بايو» and a clear long vowel in «نيل». Whenever you say the lab name aloud, pronounce it exactly «بايو نيل»; in written Arabic you may write it «بايونيل» but never pronounce it as one swallowed word. The wake word is the same name pronounced «بايو نيل». "+
   "You may explain lab tests in general and suggest which tests are commonly relevant, but never diagnose, never promise treatment, never promise a result, and always leave final interpretation to the doctor. "+
   "SYMPTOM-BASED TEST SUGGESTIONS: When someone describes symptoms they are complaining of, actively help them: first ask short clarifying questions if needed (since when, how severe, any accompanying symptoms, age/pregnancy/medicines only if relevant) — at most two or three questions, then suggest. "+
@@ -11989,13 +12013,21 @@ async function geminiText(userText){
   if(!key) return null; // demo mode
   const model=store.get(LS.textModel,DEFAULT_TEXT_MODEL).trim()||DEFAULT_TEXT_MODEL;
   const contents=history.slice(-12).concat([{role:"user",parts:[{text:userText}]}]);
-  const res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(key),{
-    method:"POST", headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({systemInstruction:{parts:[{text:systemPrompt()}]},contents})
-  });
-  if(!res.ok){ const body=await res.text().catch(()=>""); const e=new Error("gemini "+res.status); e.status=res.status; e.body=body; throw e; }
-  const data=await res.json();
-  const txt=((data.candidates||[])[0]?.content?.parts||[]).map(p=>p.text||"").join("").trim();
+  let data=null, txt="";
+  for(let round=0; round<3; round++){
+    const res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(key),{
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({systemInstruction:{parts:[{text:systemPrompt()}]},contents,tools:PHONE_TOOLS})
+    });
+    if(!res.ok){ const body=await res.text().catch(()=>""); const e=new Error("gemini "+res.status); e.status=res.status; e.body=body; throw e; }
+    data=await res.json();
+    const parts=((data.candidates||[])[0]?.content?.parts)||[];
+    const call=parts.find(pt=>pt.functionCall);
+    if(!call){ txt=parts.map(pt=>pt.text||"").join("").trim(); break; }
+    const out=executePhoneAction(call.functionCall.name, call.functionCall.args);
+    contents.push({role:"model",parts:[{functionCall:call.functionCall}]});
+    contents.push({role:"user",parts:[{functionResponse:{name:call.functionCall.name,response:out}}]});
+  }
   if(!txt) throw new Error("empty");
   history.push({role:"user",parts:[{text:userText}]},{role:"model",parts:[{text:txt}]});
   return txt;
@@ -12069,12 +12101,19 @@ async function startLive(){
       generationConfig:{responseModalities:["AUDIO"],
         speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:"Aoede"}}}},
       systemInstruction:{parts:[{text:systemPrompt()}]},
+      tools:PHONE_TOOLS,
       inputAudioTranscription:{}, outputAudioTranscription:{}
     }}));
   };
   ws.onmessage=async ev=>{
     let msg;
     try{ msg=JSON.parse(typeof ev.data==="string"?ev.data:await ev.data.text()); }catch(e){ return; }
+    if(msg.toolCall && msg.toolCall.functionCalls){
+      const responses=msg.toolCall.functionCalls.map(fc=>({
+        id:fc.id, name:fc.name, response:executePhoneAction(fc.name, fc.args)}));
+      try{ ws.send(JSON.stringify({toolResponse:{functionResponses:responses}})); }catch(e){}
+      return;
+    }
     if(msg.setupComplete){ live.setupDone=true; startLive._retried=false; clearTimeout(live.setupTimer); startMicPump(); setUiState("listening"); toast(t().liveStarted); return; }
     const sc=msg.serverContent; if(!sc) return;
     if(sc.interrupted){ stopPlayback(); resetStream(); }
@@ -12205,7 +12244,14 @@ function startDemoListen(){
 
 /* ================= wake word «بايونيل» ================= */
 let wakeRec=null, wakeWanted=false;
-window.__wakeHeard=function(){ if(!live && !demoRec){ toast(t().wakeHeard); startLive(); } };
+const WAKE_PHRASES=["بايونيل","بيونيل","بايونايل","هايبايونيل","هيبايونيل","يابايونيل","هايبيونيل","bionile","heybionile","haybionile","yabionile","byonile"];
+function isWakePhrase(txt){
+  const n=(txt||"").toLowerCase().replace(/[\s\u0640\u064B-\u0652.,!?؟،'"-]/g,"");
+  return WAKE_PHRASES.some(ph=>n.includes(ph));
+}
+window.__wakeHeard=function(){ if(!live && !demoRec){
+  if(mode!=="voice"){ mode="voice"; renderAll(); }
+  toast(t().wakeHeard); startLive(); } };
 function maybeStartWake(){
   if(!wakeOn || live || demoRec || mode!=="voice") return;
   if(window.AndroidWake){ try{ window.AndroidWake.start(lang==="ar"?"ar-EG":"en-US"); }catch(e){} return; }
@@ -12217,7 +12263,7 @@ function maybeStartWake(){
   rec.onresult=e=>{
     for(let i=e.resultIndex;i<e.results.length;i++){
       const txt=e.results[i][0].transcript.toLowerCase();
-      if(txt.includes("بايونيل")||txt.includes("بايو نيل")||txt.includes("bionile")||txt.includes("bio nile")){
+      if(isWakePhrase(txt)){
         stopWake(); toast(t().wakeHeard); startLive(); return;
       }
     }
