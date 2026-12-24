@@ -85,6 +85,13 @@
   #captionBox p{margin:4px 0 10px; white-space:pre-wrap; word-break:break-word}
   #captionBox .hint{color:var(--muted)}
   .hidden{display:none !important}
+  /* floating overlay mode: only the transparent Rive logo, no background/UI */
+  body.overlay{background:transparent !important}
+  body.overlay header, body.overlay #captionBox, body.overlay .controls,
+  body.overlay #textRow, body.overlay #captionRow, body.overlay footer,
+  body.overlay .sheet, body.overlay #toast{display:none !important}
+  body.overlay main{padding:0}
+  body.overlay #stage{width:100vw}
   /* ---------- controls ---------- */
   .controls{display:flex; gap:10px; align-items:center; justify-content:center; margin-top:14px; flex-wrap:wrap}
   .pill{
@@ -11753,7 +11760,7 @@ const decodeFont = async (bytes) => {
 /* ================= storage keys ================= */
 const LS = {
   key:"bionile_gemini_key", liveModel:"bionile_live_model", textModel:"bionile_text_model",
-  lang:"bionile_lang", caption:"bionile_caption_on", wake:"bionile_wake_on",
+  lang:"bionile_lang", caption:"bionile_caption_on_v2", wake:"bionile_wake_on",
   pwHash:"bionile_admin_pw_hash", admin:"bionile_admin_session", theme:"bionile_theme"
 };
 const DEFAULT_LIVE_MODEL = "gemini-2.5-flash-native-audio-preview-12-2025";
@@ -11848,6 +11855,8 @@ let lang = store.get(LS.lang,"ar"); if(!STR[lang]) lang="ar";
 const t = ()=>STR[lang];
 
 /* ================= app state ================= */
+const OVERLAY_MODE = /[?&]overlay=1/.test(location.search);
+if(OVERLAY_MODE) document.body.classList.add("overlay");
 let uiState = "idle";           // idle|listening|thinking|speaking|error
 let mode = "voice";             // voice|text
 let captionOn = store.get(LS.caption,"1")==="1";
@@ -11857,15 +11866,21 @@ const $ = id=>document.getElementById(id);
 
 /* ================= Rive logo ================= */
 let riveInst=null, riveReady=false;
-const STATE_NUM = {idle:0, thinking:1, listening:2, speaking:3}; // 4 reserved; Error via isError
+const STATE_NUM = {idle:0, listening:1, thinking:2, speaking:3}; // brief contract; 4 reserved, Error via isError
 function riveSet(name,value){
   if(!riveReady) return;
+  // State-machine inputs FIRST and isolated: previously a ViewModel miss threw
+  // inside one shared try{} and the inputs were never reached, so the logo
+  // stopped reacting to Listening/Thinking/Speaking.
   try{
-    const vmi = riveInst.viewModelInstance;
-    if(vmi){ if(name==="isError") vmi.boolean(name).value=value; else vmi.number(name).value=value; }
     const inp = riveInst.stateMachineInputs("AssistantStates").find(i=>i.name===name);
     if(inp) inp.value=value;
   }catch(e){ /* logo must never break the app */ }
+  try{
+    const vmi = riveInst.viewModelInstance;
+    if(vmi){ const prop = name==="isError" ? vmi.boolean(name) : vmi.number(name);
+      if(prop) prop.value=value; }
+  }catch(e){ /* ViewModel is a mirror only */ }
 }
 function initRive(){
   try{
@@ -11892,11 +11907,17 @@ function feedLevel(raw){
     lvSm += (lvTarget-lvSm)*(1-Math.exp(-dt/tau));
     if(Math.abs(lvTarget-lvSm)<0.005) lvSm=lvTarget;
     riveSet("audioLevel",lvSm);
+    if(!OVERLAY_MODE && window.AndroidOverlay){
+      const nowMs=Date.now();
+      if(!feedLevel._ov || nowMs-feedLevel._ov>120){ feedLevel._ov=nowMs;
+        try{ AndroidOverlay.level(lvSm); }catch(e){} }
+    }
     if(lvSm===0 && lvTarget===0){ clearInterval(lvTimer); lvTimer=null; }
   },33);
 }
 function setUiState(s){
   uiState=s;
+  if(!OVERLAY_MODE && window.AndroidOverlay){ try{ AndroidOverlay.state(s); }catch(e){} }
   if(s==="error"){
     riveSet("isError",true);
     setTimeout(()=>{ riveSet("isError",false); if(uiState==="error") setUiState("idle"); },5600);
@@ -11919,7 +11940,9 @@ function caption(who,text,cls){
 }
 let liveUserP=null, liveBotP=null;
 function captionStream(which,text){
+  if(!text) return;
   const box=$("captionBox");
+  if(captionOn) box.classList.remove("hidden");
   const hint=box.querySelector(".hint"); if(hint) hint.remove();
   let p = which==="you"?liveUserP:liveBotP;
   if(!p){
@@ -12083,6 +12106,7 @@ async function startLive(){
   }
   if(!navigator.onLine){ showError("مفيش إنترنت. اتأكد من الاتصال وحاول تاني.","No internet. Check the connection and try again."); return; }
   stopWake();
+  if(window.AndroidWake) await new Promise(r=>setTimeout(r,400)); // wake listener releases the mic first
   let model=store.get(LS.liveModel,DEFAULT_LIVE_MODEL).trim()||DEFAULT_LIVE_MODEL;
   if(DEAD_LIVE_MODELS.includes(model.replace(/^models\//,""))){ model=DEFAULT_LIVE_MODEL; store.set(LS.liveModel,model); }
   const ctx=new (window.AudioContext||window.webkitAudioContext)();
@@ -12117,11 +12141,14 @@ async function startLive(){
     if(msg.setupComplete){ live.setupDone=true; startLive._retried=false; clearTimeout(live.setupTimer); startMicPump(); setUiState("listening"); toast(t().liveStarted); return; }
     const sc=msg.serverContent; if(!sc) return;
     if(sc.interrupted){ stopPlayback(); resetStream(); }
-    if(sc.inputTranscription && sc.inputTranscription.text) captionStream("you",sc.inputTranscription.text);
-    if(sc.outputTranscription && sc.outputTranscription.text) captionStream("bot",sc.outputTranscription.text);
+    const inTr = sc.inputTranscription || sc.inputAudioTranscription;
+    const outTr = sc.outputTranscription || sc.outputAudioTranscription;
+    if(inTr && inTr.text) captionStream("you",inTr.text);
+    if(outTr && outTr.text) captionStream("bot",outTr.text);
     const parts=sc.modelTurn?.parts||[];
     for(const p of parts){
       if(p.inlineData && p.inlineData.data) playPcm24(bytesFromB64(p.inlineData.data));
+      else if(p.text && !(outTr && outTr.text)) captionStream("bot",p.text); // text-part fallback
     }
     if(sc.turnComplete){ resetStream(); if(live) live.gotAudio=false; }
   };
@@ -12219,7 +12246,7 @@ function stopLive(announce=true){
   feedLevel(0);
   if(uiState!=="error") setUiState("idle");
   if(announce) toast(t().liveStopped);
-  maybeStartWake();
+  setTimeout(maybeStartWake,900); // let the live mic fully release before wake listening resumes
 }
 
 /* demo listening (no key): browser recognition -> demo reply */
@@ -12253,7 +12280,7 @@ window.__wakeHeard=function(){ if(!live && !demoRec){
   if(mode!=="voice"){ mode="voice"; renderAll(); }
   toast(t().wakeHeard); startLive(); } };
 function maybeStartWake(){
-  if(!wakeOn || live || demoRec || mode!=="voice") return;
+  if(OVERLAY_MODE || !wakeOn || live || demoRec || mode!=="voice") return;
   if(window.AndroidWake){ try{ window.AndroidWake.start(lang==="ar"?"ar-EG":"en-US"); }catch(e){} return; }
   if(!SR) return; // declared limit: no recognition in this browser
   if(wakeRec) return;
@@ -12428,7 +12455,7 @@ renderAll();
 maybeStartWake();
 /* test hooks (harmless, used by headless verification) */
 window.__app={setUiState,get state(){return uiState},get riveReady(){return riveReady},
-  get isAdmin(){return isAdmin},caption,handleText,startLive,stopLive,
+  get isAdmin(){return isAdmin},caption,captionStream,feedLevel,handleText,startLive,stopLive,
   get liveOn(){return !!live}};
 </script>
 </body>
